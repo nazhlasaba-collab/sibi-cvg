@@ -1,0 +1,35 @@
+<IfModule mod_rewrite.c>
+
+    <IfModule mod_negotiation.c>
+        Options -MultiViews -Indexes
+    </IfModule>
+
+    #Header set Access-Control-Allow-Origin "*"
+    #Header set Access-Control-Allow-Methods "GET,PUT,POST,DELETE"
+    #Header set Access-Control-Allow-Headers "Content-Type, Authorization"
+    RewriteEngine On
+
+    # Handle Authorization Header
+   # RewriteCond %{HTTP:Authorization} .
+   # RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+    RewriteCond %{HTTP:Authorization} ^(.*)
+    RewriteRule .* - [e=HTTP_AUTHORIZATION:%1]
+
+    # Redirect Trailing Slashes If Not A Folder...
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_URI} (.+)/$
+    RewriteRule ^ %1 [L,R=301]
+
+    # Send Requests To Front Controller...
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ index.php [L]
+
+    #Aqui le decimos a apache2 que acepte los siguienes headers (debido a que por defecto no acepta headers con guion bajo '_'
+    SetEnvIfNoCase ^COMPANY.ID$ ^(.*)$ fix_company_id=$1
+    RequestHeader set COMPANY-ID %{fix_company_id}e env=fix_company_id
+
+    SetEnvIfNoCase ^SYSTEM.ID$ ^(.*)$ fix_system_id=$1
+    RequestHeader set SYSTEM-ID %{fix_system_id}e env=fix_system_id
+    #Finaliza la configuracion para que acepte los headers que queremos y que tengan guion bajo
+</IfModule>
