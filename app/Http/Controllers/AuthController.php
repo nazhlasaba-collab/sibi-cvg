@@ -34,9 +34,7 @@ class AuthController extends ApiController
                         ApiController::INACTIVE
                     ];
 
-                    $roles = $system_user->getRoleNames()->isNotEmpty()
-                        ? $system_user->getRoleNames()
-                        : $user->getRoleNames();
+                    $roles = $system_user->getRoleNames();
 
                     $data = [
                         'user'  => $user,
