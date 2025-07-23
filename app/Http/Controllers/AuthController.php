@@ -4,8 +4,6 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\User;
-use App\Models\CompanyUser;
-use App\Models\Company;
 use App\Models\PersonalAccessToken;
 use App\Models\SystemUser;
 use App\Models\System;
@@ -27,20 +25,14 @@ class AuthController extends ApiController
                 if ($token_data) {
                     $system_user = SystemUser::where('id', $token_data->tokenable_id)->first();
                     $user = User::where('id', $system_user->user_id)->first();
-                    $company_user = CompanyUser::where('user_id', $user->id)->first();
-                    $company = Company::where('id', $company_user->company_id)->first();
                     $status = [
                         ApiController::ACTIVE,
                         ApiController::INACTIVE
                     ];
 
-                    $roles = $system_user->getRoleNames();
-
                     $data = [
                         'user'  => $user,
-                        'company_id'  => $company->id,
-                        'name_company' => $company->name,
-                        'roles' => $roles,
+                        'roles' => $system_user->getRoleNames(),
                         'status' => $status,
                     ];
 
@@ -65,7 +57,7 @@ class AuthController extends ApiController
             ], 200);
         }
 
-        $system = System::where('id', $request->header('system_id'))->first();
+        $system = System::where('id', $request->header('x-system_id'))->first();
         if ($system === null) {
             return $this->returnOne("Sistema no existe.", 404, null);
         }
@@ -87,7 +79,7 @@ class AuthController extends ApiController
             return $this->returnOne("Usuario no está relacionado al sistema.", 404, null);
         }
 
-        if (($system_user->hasRole([ApiController::ADMIN]) || $system_user->hasRole([ApiController::ANALYST]) || $user->hasRole([ApiController::SUPER_ADMIN]))) {
+        if (($system_user->hasRole([ApiController::ADMIN]) || $system_user->hasRole([ApiController::ANALYST]))) {
             $token = $system_user->createToken('auth_token')->plainTextToken;
             $roles = $system_user->getRoleNames();
             $data = [
@@ -98,8 +90,10 @@ class AuthController extends ApiController
             ];
             $user->last_session = Carbon::now();
             $user->save();
+
             return $this->returnOne("Inicio de sesión satisfactoria.", 200, $data);
         }
+
         return $this->returnOne("Este usuario no tiene acceso al sistema.", 403, null);
     }
 

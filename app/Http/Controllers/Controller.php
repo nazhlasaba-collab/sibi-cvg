@@ -1,11 +1,4 @@
 <?php
-/*
- * Creado por: Jesús Ruíz
- * Email: jesuspadovany@gmail.com
- * Fecha de Creación: 25/05/2021
- * Colaboradores: Daniel Ruza, Alexander Matson
-*/
-
 
 namespace App\Http\Controllers;
 

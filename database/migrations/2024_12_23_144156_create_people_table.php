@@ -19,7 +19,7 @@ return new class extends Migration
             $table->string('dni')->unique()->comment('DNI');
             $table->string('name')->comment('Nombre de la persona');
             $table->string('lastname')->comment('Apellido de la persona');
-            $table->string('email')->nullable()->comment('Correo electrónico de la persona');
+            $table->string('email')->unique()->nullable()->comment('Correo electrónico de la persona');
             $table->string('phone')->nullable()->comment('Teléfono de la persona');
             $table->text('address')->nullable()->comment('Dirección de la persona');
             $table->date('birthdate')->nullable()->comment('Fecha de nacimiento de la persona');

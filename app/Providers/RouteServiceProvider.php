@@ -43,6 +43,9 @@ class RouteServiceProvider extends ServiceProvider
                 ->namespace($this->namespace)
                 ->group(function ($router) {
                     require base_path('routes/api.php');
+                })
+                ->group(function ($router) {
+                    require base_path('routes/template.php');
                 });
 
             Route::middleware('web')
