@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Http\Traits\ResponseTrait;
 use App\Models\SystemUser;
+use Illuminate\Support\Facades\Validator;
 use App\Models\PersonalAccessToken;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -99,4 +100,48 @@ class ApiController extends Controller
 
 		return $user;
 	}
+  public function store(Request $request)
+{
+    $validator = Validator::make($request->all(), [
+    'fullname' => 'required|string|max:255',
+    'name'     => 'required|string|max:255|unique:ambiente.users,name',
+    'email'    => 'required|string|email|max:255|unique:ambiente.users,email',
+    'password' => 'required|string|min:8|confirmed',
+    'status'   => 'sometimes|in:active,inactive',
+    'role'     => 'sometimes|string|exists:ambiente.roles,name',
+]);
+
+    if ($validator->fails()) {
+        return $this->returnOne('Errores de validación', 422, $validator->errors());
+    }
+
+    try {
+        DB::beginTransaction();
+
+        // Sin auth, $request->user() es null → se guarda 'system'
+        $createdBy = $request->user()?->name ?? 'system';
+
+        $user = User::create([
+            'fullname'          => $request->fullname,
+            'name'              => $request->name,
+            'email'             => $request->email,
+            'password'          => $request->password,
+            'status'            => $request->status ?? self::ACTIVE,
+            'name_user_created' => $createdBy,
+            'name_user_updated' => $createdBy,
+        ]);
+
+        if ($request->filled('role')) {
+            $user->assignRole($request->role);
+        }
+
+        DB::commit();
+
+        return $this->returnOne('Usuario creado exitosamente', 201, $user->fresh());
+
+    } catch (\Exception $e) {
+        DB::rollBack();
+        return $this->returnOne('Error al crear el usuario: ' . $e->getMessage(), 500);
+    }
+}
 }

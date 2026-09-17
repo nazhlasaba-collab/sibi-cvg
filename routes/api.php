@@ -1,25 +1,15 @@
 <?php
 
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\AuthController;
+use App\Http\Controllers\PersonalController;
+use App\Http\Controllers\ApiController;
 
-/*
-|--------------------------------------------------------------------------
-| API Routes
-|--------------------------------------------------------------------------
-|
-| Here is where you can register API routes for your application. These
-| routes are loaded by the RouteServiceProvider within a group which
-| is assigned the "api" middleware group. Enjoy building your API!
-|
-*/
-//Login
-Route::post('/login', [AuthController::class, 'login']);
+Route::get('/prueba', [PersonalController::class, 'prueba']);
 
-Route::middleware(['auth:sanctum', 'system'])->group(function () {
-    //Validations
-    Route::post('/logout', [AuthController::class, 'logout']);
-    Route::post('/is_authenticated', [AuthController::class, 'is_authenticated']);
-    Route::put('/password_change', [AuthController::class, 'password_change']);
-});
+Route::get('/personas', [PersonalController::class, 'index']);
+Route::post('/personas', [PersonalController::class, 'store']);
+Route::get('/personas/{ci}', [PersonalController::class, 'show']);
+Route::put('/personas/{ci}', [PersonalController::class, 'update']);
+Route::delete('/personas/{ci}', [PersonalController::class, 'destroy']);
+//Usuarios
+Route::post('/users', [ApiController::class, 'store']);

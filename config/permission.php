@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'connection' => 'ambiente',
 
     'models' => [
 
