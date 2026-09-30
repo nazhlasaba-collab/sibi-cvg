@@ -6,22 +6,16 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
-        Schema::create('autoridades', function (Blueprint $table) {
-            $table->id();
-            $table->timestamps();
+        Schema::create('adjudicacion', function (Blueprint $table) {
+            $table->increments('id_adjudicacion');              // serial en PostgreSQL
+            $table->string('nombre_adjudicacion', 70)->nullable();
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::dropIfExists('autoridades');
+        Schema::dropIfExists('adjudicacion');
     }
 };
