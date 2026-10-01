@@ -10,10 +10,14 @@ return new class extends Migration
     {
         if (!Schema::hasTable('solicitud')) {
             Schema::create('solicitud', function (Blueprint $table) {
-                // PK varchar (NO autoincremental)
+                // PK
                 $table->string('num_solicitud', 20)->primary();
 
-                // FKs a tablas catálogo/maestras
+                // Persona principal (quien hizo la solicitud)
+                // UNIQUE: una persona solo puede ser principal de UNA solicitud
+                $table->string('ci_solicitante', 12)->nullable()->unique();
+
+                // FKs a catálogos
                 $table->unsignedInteger('id_ctu')->nullable();
                 $table->unsignedInteger('id_regularizacion')->nullable();
                 $table->unsignedInteger('id_adjudicacion')->nullable();
@@ -26,6 +30,11 @@ return new class extends Migration
                 $table->date('fecha_registro_fin')->nullable();
 
                 // ========== FOREIGN KEYS ==========
+
+                $table->foreign('ci_solicitante')
+                      ->references('ci_solicitante')->on('persona')
+                      ->onUpdate('cascade')
+                      ->onDelete('set null');
 
                 $table->foreign('id_ctu')
                       ->references('id_ctu')->on('ctu')
@@ -48,7 +57,7 @@ return new class extends Migration
                       ->onUpdate('cascade')
                       ->onDelete('set null');
 
-                // ========== ÍNDICES ==========
+                // Índices
                 $table->index('id_ctu');
                 $table->index('id_regularizacion');
                 $table->index('id_adjudicacion');
