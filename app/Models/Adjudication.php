@@ -1,0 +1,19 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Adjudication extends Model
+{
+    protected $connection = 'sibi';
+    protected $table      = 'adjudications';
+    public    $timestamps = false;
+
+    protected $fillable = ['name'];
+
+    public function requests()
+    {
+        return $this->hasMany(Request::class, 'adjudication_id');
+    }
+}

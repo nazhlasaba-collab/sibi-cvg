@@ -25,6 +25,10 @@ class ApiController extends Controller
 	public const ADMIN = 'admin';
 	public const ANALYST = 'analyst';
 	public const USER = 'user';
+	//SIBI
+public const TECHNICIAN  = 'technician';
+public const REALESTATE  = 'realestate';
+public const INSPECTOR   = 'inspector';
 
 	protected function getStruct($data)
 	{

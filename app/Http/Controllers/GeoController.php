@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\State;
+use App\Models\Municipality;
+use App\Models\Parish;
+use App\Models\Sector;
+use App\Models\Neighborhood;
+
+class GeoController extends ApiController
+{
+    public function states()
+    {
+        $data = State::where('status', self::ACTIVE)
+            ->orderBy('name', self::ASC)
+            ->get(['id', 'name']);
+
+        return $this->returnOne('Estados obtenidos.', 200, $data);
+    }
+
+    public function municipalities(int $state)
+    {
+        $data = Municipality::where('state_id', $state)
+            ->where('status', self::ACTIVE)
+            ->orderBy('name', self::ASC)
+            ->get(['id', 'name']);
+
+        return $this->returnOne('Municipios obtenidos.', 200, $data);
+    }
+
+    public function parishes(int $municipality)
+    {
+        $data = Parish::where('municipality_id', $municipality)
+            ->where('status', self::ACTIVE)
+            ->orderBy('name', self::ASC)
+            ->get(['id', 'name']);
+
+        return $this->returnOne('Parroquias obtenidas.', 200, $data);
+    }
+
+    public function sectors(int $parish)
+    {
+        $data = Sector::where('parish_id', $parish)
+            ->orderBy('name', self::ASC)
+            ->get(['id', 'code', 'name']);
+
+        return $this->returnOne('Sectores obtenidos.', 200, $data);
+    }
+
+    public function neighborhoods()
+    {
+        $data = Neighborhood::orderBy('name', self::ASC)
+            ->get(['id', 'code', 'name']);
+
+        return $this->returnOne('Barrios obtenidos.', 200, $data);
+    }
+}

@@ -3,44 +3,26 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Ctu extends Model
 {
-    protected $table = 'ctu';
-    protected $primaryKey = 'id_ctu';
-    public $incrementing = true;
-    protected $keyType = 'int';
-    public $timestamps = false;
+    protected $connection = 'sibi';
+    protected $table      = 'ctus';
+    public    $timestamps = false;
 
     protected $fillable = [
-        'id_ctu',
-        'cod_asocia',
-        'nombre',
-        'nom_represen',
-        'ced_represen',
-        'cargo',
-        'telefono',
-        'areacompro',
-        'montoreser',
-        'inicial',
-        'descuento',
-        'nro_cuotas',
-        'nro_inscri',
-        'protocolo',
-        'oficina',
-        'anio',
-        'fechap',
-        'nrop',
-        'trimestre',
+        'partner_code', 'name', 'representative_name', 'representative_id',
+        'position', 'phone', 'purchase_area', 'reserve_amount', 'initial_payment',
+        'discount', 'installment_count', 'registration_number', 'protocol',
+        'office', 'year', 'registration_date', 'registration_order', 'quarter',
     ];
 
     protected $casts = [
-        'fechap' => 'date',
+        'registration_date' => 'date',
     ];
 
-    public function solicitudes(): HasMany
+    public function requests()
     {
-        return $this->hasMany(Solicitud::class, 'id_ctu', 'id_ctu');
+        return $this->hasMany(Request::class, 'ctu_id');
     }
 }

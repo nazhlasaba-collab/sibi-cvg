@@ -1,44 +1,94 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\PersonalController;
-use App\Http\Controllers\ApiController;
-use App\Http\Controllers\SolicitudController;
-use App\Http\Controllers\DocumentoController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\RequestController;
+use App\Http\Controllers\PersonController;
+use App\Http\Controllers\ExpedientController;
+use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\InspectionController;
+use App\Http\Controllers\GeoController;
 
 // ============================
-//  Rutas existentes
+//  Auth
 // ============================
-Route::get('/prueba', [PersonalController::class, 'prueba']);
+Route::post('/sign_in', [AuthController::class, 'login']);
 
-Route::get('/personas', [PersonalController::class, 'index']);
-Route::post('/personas', [PersonalController::class, 'store']);
-Route::get('/personas/{ci}', [PersonalController::class, 'show']);
-Route::put('/personas/{ci}', [PersonalController::class, 'update']);
-Route::delete('/personas/{ci}', [PersonalController::class, 'destroy']);
-
-// Usuarios
-Route::post('/users', [ApiController::class, 'store']);
+Route::middleware(['auth:sanctum', 'system'])->group(function () {
+    Route::get('/is_authenticated', [AuthController::class, 'is_authenticated']);
+    Route::post('/sign_out', [AuthController::class, 'logout']);
+});
 
 // ============================
-//  Módulo de Solicitud
+//  Geography
+// ============================
+Route::middleware(['auth:sanctum', 'system'])->prefix('geo')->group(function () {
+    Route::get('/states', [GeoController::class, 'states']);
+    Route::get('/municipalities/{state}', [GeoController::class, 'municipalities']);
+    Route::get('/parishes/{municipality}', [GeoController::class, 'parishes']);
+    Route::get('/sectors/{parish}', [GeoController::class, 'sectors']);
+    Route::get('/neighborhoods', [GeoController::class, 'neighborhoods']);
+});
 
-// Estadísticas (antes que apiResource para no chocar con {id})
-Route::get('solicitudes/estadisticas', [SolicitudController::class, 'estadisticas']);
+// ============================
+//  SIBI
+// ============================
+Route::middleware(['auth:sanctum', 'system'])->prefix('sibi')->group(function () {
 
-// Cambio de estatus
-Route::post('solicitudes/{id}/estatus', [SolicitudController::class, 'cambiarEstatus']);
+    // ---- REQUEST (Solicitud) ----
+    Route::middleware('module:request.view')->group(function () {
+        Route::get('/requests', [RequestController::class, 'index']);
+        Route::get('/requests/{request_number}', [RequestController::class, 'show']);
+    });
+    Route::middleware('module:request.edit')->group(function () {
+        Route::post('/requests', [RequestController::class, 'store']);
+        Route::put('/requests/{request_number}', [RequestController::class, 'update']);
+        Route::delete('/requests/{request_number}', [RequestController::class, 'destroy']);
+    });
 
-// Asociar solicitante
-Route::post('solicitudes/{id}/solicitante', [SolicitudController::class, 'asociarSolicitante']);
+    // ---- PERSON (Solicitante) - requiere Request ----
+    Route::middleware('module:person.view')->group(function () {
+        Route::get('/persons', [PersonController::class, 'index']);
+        Route::get('/requests/{request_number}/person', [PersonController::class, 'showByRequest']);
+    });
+    Route::middleware('module:person.edit')->group(function () {
+        Route::post('/requests/{request_number}/person', [PersonController::class, 'storeForRequest']);
+        Route::put('/requests/{request_number}/person', [PersonController::class, 'updateForRequest']);
+        Route::post('/requests/{request_number}/person/legal-entity', [PersonController::class, 'storeLegalEntity']);
+    });
 
-// Expediente
-Route::get('solicitudes/{id}/expediente', [SolicitudController::class, 'expediente']);
-Route::post('solicitudes/{id}/requisitos/{idRequisito}', [SolicitudController::class, 'marcarRequisito']);
-Route::delete('solicitudes/{id}/requisitos/{idRequisito}', [SolicitudController::class, 'desmarcarRequisito']);
+    // ---- RECORD (Expediente) - requiere Request + Person ----
 
-// CRUD
-Route::apiResource('solicitudes', SolicitudController::class);
+Route::middleware('module:record.view')->group(function () {
+    Route::get('/requirements', [ExpedientController::class, 'indexRequirements']);
+    Route::get('/expedients/{request_number}/missing', [ExpedientController::class, 'missing']);
+    Route::get('/expedients/{request_number}/status', [ExpedientController::class, 'status']);
+    Route::get('/expedients/{request_number}/debug', [ExpedientController::class, 'debug']);
+});
 
-//Documento
-Route::get('/documentos/consultar', [DocumentoController::class, 'consultar']);
+Route::middleware('module:record.edit')->group(function () {
+    Route::post('/expedients/{request_number}', [ExpedientController::class, 'store']);
+    Route::put('/expedients/{request_number}/requirements', [ExpedientController::class, 'updateRequirements']);
+    Route::post('/expedients/{request_number}/approve', [ExpedientController::class, 'approve']);
+});
+    // ---- DOCUMENT (Documentación) ----
+    Route::middleware('module:document.view')->group(function () {
+        Route::get('/requests/{request_number}/documents', [DocumentController::class, 'indexByRequest']);
+        Route::get('/documents/{id}', [DocumentController::class, 'show']);
+    });
+    Route::middleware('module:document.edit')->group(function () {
+        Route::post('/requests/{request_number}/documents', [DocumentController::class, 'storeForRequest']);
+        Route::delete('/documents/{id}', [DocumentController::class, 'destroy']);
+    });
+
+    // ---- INSPECTION (Inspección) ----
+    Route::middleware('module:inspection.view')->group(function () {
+        Route::get('/requests/{request_number}/inspections', [InspectionController::class, 'indexByRequest']);
+        Route::get('/inspections/{id}', [InspectionController::class, 'show']);
+    });
+    Route::middleware('module:inspection.edit')->group(function () {
+        Route::post('/requests/{request_number}/inspections', [InspectionController::class, 'storeForRequest']);
+        Route::put('/inspections/{id}', [InspectionController::class, 'update']);
+        Route::delete('/inspections/{id}', [InspectionController::class, 'destroy']);
+    });
+});

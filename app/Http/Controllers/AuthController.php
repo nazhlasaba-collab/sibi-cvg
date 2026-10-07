@@ -75,11 +75,19 @@ class AuthController extends ApiController
             ->where('user_id', $user->id)
             ->where('status', self::ACTIVE)
             ->first();
+
         if ($system_user === null) {
             return $this->returnOne("Usuario no está relacionado al sistema.", 404, null);
         }
 
-        if (($system_user->hasRole([ApiController::ADMIN]) || $system_user->hasRole([ApiController::ANALYST]))) {
+        
+        if ($system_user->hasAnyRole([
+            ApiController::ADMIN,
+            ApiController::ANALYST,
+            ApiController::TECHNICIAN,
+            ApiController::REALESTATE,
+            ApiController::INSPECTOR,
+        ])) {
             $token = $system_user->createToken('auth_token')->plainTextToken;
             $roles = $system_user->getRoleNames();
             $data = [
