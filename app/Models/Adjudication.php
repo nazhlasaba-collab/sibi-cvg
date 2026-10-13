@@ -8,9 +8,11 @@ class Adjudication extends Model
 {
     protected $connection = 'sibi';
     protected $table      = 'adjudications';
+    protected $keyType    = 'string';
+    public    $incrementing = false;
     public    $timestamps = false;
 
-    protected $fillable = ['name'];
+    protected $fillable = ['id', 'name'];
 
     public function requests()
     {

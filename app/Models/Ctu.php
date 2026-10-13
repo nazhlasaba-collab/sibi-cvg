@@ -3,12 +3,13 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Ctu extends Model
 {
     protected $connection = 'sibi';
-    protected $table      = 'ctus';
-    public    $timestamps = false;
+    protected $table = 'ctus';
+    public $timestamps = false;
 
     protected $fillable = [
         'partner_code', 'name', 'representative_name', 'representative_id',
@@ -17,12 +18,13 @@ class Ctu extends Model
         'office', 'year', 'registration_date', 'registration_order', 'quarter',
     ];
 
-    protected $casts = [
-        'registration_date' => 'date',
-    ];
-
-    public function requests()
+    public function sectorUds(): BelongsToMany
     {
-        return $this->hasMany(Request::class, 'ctu_id');
+        return $this->belongsToMany(
+            SectorUd::class,
+            'uds_ctu',
+            'id_ctu',
+            'id_ud'
+        );
     }
 }

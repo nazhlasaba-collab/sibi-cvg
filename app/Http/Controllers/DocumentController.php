@@ -58,7 +58,7 @@ class DocumentController extends ApiController
             return $this->returnOne('Debe registrar la solicitud antes de subir documentos.', 400, null);
         }
 
-        if (! $request->person_id) {
+        if (! $request->hasApplicant()) {
             return $this->returnOne('Debe registrar el solicitante antes de subir documentos.', 400, null);
         }
 

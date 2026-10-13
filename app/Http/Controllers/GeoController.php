@@ -48,6 +48,19 @@ class GeoController extends ApiController
         return $this->returnOne('Sectores obtenidos.', 200, $data);
     }
 
+    public function ctusBySector(int $sector)
+    {
+        $sectorModel = Sector::with(['ctus' => function ($query) {
+            $query->orderBy('name', self::ASC);
+        }])->find($sector);
+
+        if (! $sectorModel) {
+            return $this->returnOne('Sector no encontrado.', 404, null);
+        }
+
+        return $this->returnOne('CTU del sector obtenidos.', 200, $sectorModel->ctus);
+    }
+
     public function neighborhoods()
     {
         $data = Neighborhood::orderBy('name', self::ASC)

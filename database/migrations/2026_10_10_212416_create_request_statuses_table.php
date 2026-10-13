@@ -10,11 +10,12 @@ return new class extends Migration
     {
         if (!Schema::hasTable('request_statuses')) {
             Schema::create('request_statuses', function (Blueprint $table) {
-                // Composite primary key
-                $table->integer('request_number');
+                // ========== PRIMARY KEY (composite) ==========
+                // request_number como string(20) para coincidir con requests.request_number
+                $table->string('request_number', 20);
                 $table->unsignedInteger('status_id');
 
-                // Data
+                // ========== DATA ==========
                 $table->date('date')->nullable();
                 $table->string('observation', 255)->nullable();
 
@@ -22,18 +23,17 @@ return new class extends Migration
                 $table->primary(['request_number', 'status_id']);
 
                 // ========== FOREIGN KEYS ==========
-                // Uncomment when 'requests' table is ready
-                // $table->foreign('request_number')
-                //       ->references('request_number')->on('requests')
-                //       ->onUpdate('cascade')
-                //       ->onDelete('cascade');
+                $table->foreign('request_number')
+                      ->references('request_number')->on('requests')
+                      ->onUpdate('cascade')
+                      ->onDelete('cascade');
 
                 $table->foreign('status_id')
                       ->references('id')->on('statuses')
                       ->onUpdate('cascade')
                       ->onDelete('cascade');
 
-                // Indexes
+                // ========== INDEXES ==========
                 $table->index('request_number');
                 $table->index('status_id');
             });

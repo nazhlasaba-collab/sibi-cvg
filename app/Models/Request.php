@@ -15,7 +15,6 @@ class Request extends Model
 
     protected $fillable = [
         'request_number',
-        'person_id',
         'ctu_id',
         'regularization_type_id',
         'adjudication_id',
@@ -45,9 +44,23 @@ class Request extends Model
      |  RELACIONES
      ============================================================ */
 
+    /**
+     * ✅ Solicitante principal.
+     * La FK vive en `people.request_number` → hasOne
+     */
     public function person()
     {
-        return $this->belongsTo(Person::class, 'person_id', 'person_id');
+        return $this->hasOne(Person::class, 'request_number', 'request_number');
+    }
+
+    public function sectorUd()
+    {
+        return $this->belongsTo(SectorUd::class, 'sector_id', 'id_sector_ud');
+    }
+
+    public function neighborhood()
+    {
+        return $this->belongsTo(Neighborhood::class, 'neighborhood_id');
     }
 
     public function ctu()
@@ -78,28 +91,37 @@ class Request extends Model
                 'request_number',
                 'requirement_id'
             )
-            ->withPivot('checked')
-            ->withTimestamps();
+            ->withPivot('user_id');
     }
 
     public function statuses()
     {
         return $this->hasMany(RequestStatus::class, 'request_number', 'request_number')
                     ->orderByDesc('date')
-                    ->orderByDesc('id');
+                    ->orderByDesc('status_id');
     }
 
     public function currentStatus()
     {
         return $this->hasOne(RequestStatus::class, 'request_number', 'request_number')
-                    ->latest('id');
+                    ->orderByDesc('date')
+                    ->orderByDesc('status_id');
     }
 
+    /**
+     * ✅ Adjudicatarios de la solicitud.
+     * `adjudicators.person_id` apunta a `people.person_id`.
+     */
     public function applicants()
     {
         return $this->hasMany(Adjudicator::class, 'request_number', 'request_number');
     }
 
+    /**
+     * ✅ Familiares de la solicitud.
+     * `families.person_id` apunta al familiar en `people`.
+     * `families.request_number` apunta aquí.
+     */
     public function familyMembers()
     {
         return $this->hasMany(Family::class, 'request_number', 'request_number');
@@ -111,7 +133,7 @@ class Request extends Model
 
     public function applicantPersonType(): string
     {
-        return $this->person->person_type ?? 'N';
+        return $this->person?->person_type ?? 'N';
     }
 
     public function mandatoryRequirementIds()
@@ -123,9 +145,7 @@ class Request extends Model
 
     public function compliedRequirementIds()
     {
-        return $this->requirements()
-            ->wherePivot('checked', true)
-            ->pluck('requirements.id');
+        return $this->requirements()->pluck('requirements.id');
     }
 
     public function hasAllMandatoryRequirements(): bool
@@ -147,8 +167,11 @@ class Request extends Model
         return Requirement::whereIn('id', $missingIds)->get();
     }
 
+    /**
+     * ✅ Consulta la relación, no una columna inexistente
+     */
     public function hasApplicant(): bool
     {
-        return !empty($this->person_id);
+        return $this->person()->exists();
     }
 }

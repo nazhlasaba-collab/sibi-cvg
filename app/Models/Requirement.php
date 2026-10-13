@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Requirement extends Model
 {
+    protected $connection = 'sibi';
     protected $table = 'requirements';
     public $timestamps = false;
 
@@ -25,8 +26,7 @@ class Requirement extends Model
                 'requirement_id',
                 'request_number'
             )
-            ->withPivot('checked')
-            ->withTimestamps();
+            ->withPivot('user_id');
     }
 
     public function scopeRequired($query)

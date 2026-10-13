@@ -12,20 +12,20 @@ use Symfony\Component\HttpFoundation\Response;
 class ModuleAccess
 {
     protected array $permissions = [
-        'request.view'    => ['admin', 'analyst', 'realestate', 'technician'],
-        'request.edit'    => ['admin', 'analyst', 'realestate'],
+        'request.view'    => ['admin', 'real-property', 'technical'],
+        'request.edit'    => ['admin', 'real-property'],
 
-        'person.view'     => ['admin', 'analyst', 'realestate', 'technician'],
-        'person.edit'     => ['admin', 'analyst', 'realestate'],
+        'person.view'     => ['admin', 'real-property', 'technical'],
+        'person.edit'     => ['admin', 'real-property'],
 
-        'record.view'     => ['admin', 'analyst', 'realestate', 'technician'],
-        'record.edit'     => ['admin', 'analyst', 'realestate'],
+        'record.view'     => ['admin', 'real-property', 'technical'],
+        'record.edit'     => ['admin', 'real-property'],
 
-        'document.view'   => ['admin', 'analyst', 'realestate', 'technician'],
-        'document.edit'   => ['admin', 'analyst', 'realestate'],
+        'document.view'   => ['admin', 'real-property'],
+        'document.edit'   => ['admin', 'real-property'],
 
-        'inspection.view' => ['admin', 'analyst', 'realestate', 'technician', 'inspector'],
-        'inspection.edit' => ['admin', 'analyst', 'technician', 'inspector'],
+        'inspection.view' => ['admin', 'real-property', 'technical'],
+        'inspection.edit' => ['admin', 'technical'],
     ];
 
     public function handle(Request $request, Closure $next, string $module): Response

@@ -8,9 +8,11 @@ class RegularizationType extends Model
 {
     protected $connection = 'sibi';
     protected $table      = 'regularization_types';
+    protected $keyType    = 'string';
+    public    $incrementing = false;
     public    $timestamps = false;
 
-    protected $fillable = ['name'];
+    protected $fillable = ['id', 'name'];
 
     public function requests()
     {

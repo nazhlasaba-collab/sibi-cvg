@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Status extends Model
 {
+    protected $connection = 'sibi';
     protected $table = 'statuses';
     public $timestamps = false;
 

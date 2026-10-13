@@ -86,6 +86,7 @@ class AuthController extends ApiController
             ApiController::ANALYST,
             ApiController::TECHNICIAN,
             ApiController::REALESTATE,
+            'supervisor',
             ApiController::INSPECTOR,
         ])) {
             $token = $system_user->createToken('auth_token')->plainTextToken;

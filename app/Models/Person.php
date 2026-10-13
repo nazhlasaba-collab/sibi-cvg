@@ -6,30 +6,33 @@ use Illuminate\Database\Eloquent\Model;
 
 class Person extends Model
 {
-    protected $connection = 'sibi';      
+    protected $connection = 'sibi';
     protected $table      = 'people';
     protected $primaryKey = 'person_id';
     public    $incrementing = false;
     protected $keyType    = 'string';
-    public    $timestamps = false;       
+    public    $timestamps = false;
 
-    protected $fillable = [
-        'person_id',
-        'first_name',
-        'last_name',
-        'marital_status',
-        'address',
-        'alternate_address',
-        'nationality',
-        'occupation',
-        'phone',
-        'gender',
-        'birth_date',
-        'user_id',
-        'tax_id_prefix',
-        'tax_id',
-        'person_type',
-    ];
+  protected $fillable = [
+    'person_id',
+    'first_name',
+    'last_name',
+    'marital_status',
+    'address',
+    'alternate_address',
+    'nationality',
+    'occupation',
+    'phone',
+    'gender',
+    'birth_date',
+    'user_id',
+    'tax_id_prefix',    // ← cédula: prefijo (obligatorio)
+    'tax_id',           // ← cédula: número (obligatorio)
+    'rif_prefix',       // ← RIF: prefijo (opcional)
+    'rif',              // ← RIF: número (opcional)
+    'person_type',
+    'request_number',
+];
 
     protected $casts = [
         'birth_date' => 'date',
@@ -38,9 +41,10 @@ class Person extends Model
     /* ============================
      *  Relaciones
      * ============================ */
-    public function requests()
+
+    public function request()
     {
-        return $this->hasMany(Request::class, 'person_id', 'person_id');
+        return $this->belongsTo(Request::class, 'request_number', 'request_number');
     }
 
     public function legalEntity()
@@ -48,14 +52,12 @@ class Person extends Model
         return $this->hasOne(LegalEntity::class, 'person_id', 'person_id');
     }
 
-    public function familiesAsPerson()
+    /**
+     * Vínculos familiares donde esta persona es el FAMILIAR.
+     */
+    public function familyLinks()
     {
         return $this->hasMany(Family::class, 'person_id', 'person_id');
-    }
-
-    public function familiesAsFamily()
-    {
-        return $this->hasMany(Family::class, 'family_person_id', 'person_id');
     }
 
     public function adjudications()

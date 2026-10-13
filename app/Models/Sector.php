@@ -15,4 +15,9 @@ class Sector extends Model
     {
         return $this->belongsTo(Parish::class, 'parish_id');
     }
+
+    public function ctus()
+    {
+        return $this->belongsToMany(Ctu::class, 'ctu_sector')->withTimestamps();
+    }
 }

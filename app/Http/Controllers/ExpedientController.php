@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\PersonalAccessToken;
 use App\Models\Request as RequestModel;
 use App\Models\RequestStatus;
 use App\Models\Requirement;
 use App\Models\Status;
+use App\Models\SystemUser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request as HttpRequest;
 use Illuminate\Support\Facades\DB;
@@ -42,9 +44,8 @@ class ExpedientController extends Controller
 
     /**
      * POST /api/sibi/expedients/{requestNumber}
-     * Crea el expediente. Siempre precarga TODOS los obligatorios en false
-     * y luego aplica lo que venga en el request.
-     * Reevalúa el estatus automáticamente.
+     * Crea el expediente. Solo guarda los requisitos marcados,
+     * con el usuario que los consignó, y reevalúa el estatus.
      */
     public function store(HttpRequest $http, string $requestNumber): JsonResponse
     {
@@ -56,32 +57,7 @@ class ExpedientController extends Controller
             ], 422);
         }
 
-        // 1) Precargar TODOS los obligatorios en false (según tipo de persona)
-        $mandatory = $request->mandatoryRequirementIds()
-            ->mapWithKeys(fn ($id) => [$id => ['checked' => false]])
-            ->toArray();
-
-        if (!empty($mandatory)) {
-            $request->requirements()->syncWithoutDetaching($mandatory);
-        }
-
-        // 2) Si envían requisitos, aplicarlos encima
-        $input = $http->input('requirements', []);
-
-        if (!empty($input)) {
-            $sync = collect($input)->mapWithKeys(function ($item) {
-                if (is_array($item)) {
-                    return [
-                        $item['requirement_id'] => [
-                            'checked' => (bool) ($item['checked'] ?? false),
-                        ],
-                    ];
-                }
-                return [(int) $item => ['checked' => false]];
-            })->toArray();
-
-            $request->requirements()->syncWithoutDetaching($sync);
-        }
+        $this->syncMarkedRequirements($request, $http->input('requirements', []), $this->markerUserId($http));
 
         // 3) Reevaluar estatus
         $this->evaluateStatus($request);
@@ -98,7 +74,7 @@ class ExpedientController extends Controller
                 'description' => $r->description,
                 'person_type' => $r->person_type,
             ]),
-            'requirements'   => $request->requirements()->get(),
+            'requirements'   => $this->markedRequirements($request),
         ], 201);
     }
 
@@ -111,21 +87,7 @@ class ExpedientController extends Controller
     {
         $request = RequestModel::findOrFail($requestNumber);
 
-        // Convertir el array de entrada al formato que espera sync
-        $sync = collect($http->input('requirements', []))->mapWithKeys(function ($item) {
-            if (is_array($item)) {
-                return [
-                    $item['requirement_id'] => [
-                        'checked' => (bool) ($item['checked'] ?? false),
-                    ],
-                ];
-            }
-            return [(int) $item => ['checked' => false]];
-        })->toArray();
-
-        // syncWithoutDetaching: crea los que falten y actualiza los existentes
-        // sin eliminar los que no vengan en el request
-        $request->requirements()->syncWithoutDetaching($sync);
+        $this->syncMarkedRequirements($request, $http->input('requirements', []), $this->markerUserId($http));
 
         $before = $request->currentStatus?->status?->name;
 
@@ -149,7 +111,7 @@ class ExpedientController extends Controller
                 'description' => $r->description,
                 'person_type' => $r->person_type,
             ]),
-            'requirements'   => $request->requirements()->get(),
+            'requirements'   => $this->markedRequirements($request),
         ]);
     }
 
@@ -218,10 +180,10 @@ class ExpedientController extends Controller
             'complied_ids'        => $complied->values(),
             'missing_ids'         => $mandatory->diff($complied)->values(),
             'has_all_mandatory'   => $request->hasAllMandatoryRequirements(),
-            'rows_in_pivot'       => DB::table('request_requirements')
+            'rows_in_pivot'       => DB::connection('sibi')->table('request_requirements')
                                         ->where('request_number', $requestNumber)
                                         ->orderBy('requirement_id')
-                                        ->get(['requirement_id', 'checked']),
+                                        ->get(['requirement_id', 'request_number', 'user_id']),
         ]);
     }
 
@@ -289,14 +251,17 @@ class ExpedientController extends Controller
             return;
         }
 
-        // No cumple → asegurar "Solicitud Recibida"
+        // No cumple → volver a "Solicitud Recibida" y retirar la aprobación
         if ($currentId !== Status::RECEIVED) {
-            RequestStatus::create([
-                'request_number' => $request->request_number,
-                'status_id'      => Status::RECEIVED,
-                'date'           => now()->toDateString(),
-                'observation'    => 'Solicitud en revisión de requisitos.',
-            ]);
+            RequestStatus::where('request_number', $request->request_number)
+                ->where('status_id', Status::APPROVED)
+                ->delete();
+
+            RequestStatus::record(
+                $request->request_number,
+                Status::RECEIVED,
+                'Solicitud en revisión de requisitos.'
+            );
         }
     }
 
@@ -311,24 +276,79 @@ class ExpedientController extends Controller
             return;
         }
 
-        DB::transaction(function () use ($request) {
-            // Evitar duplicar la aprobación
+        DB::connection('sibi')->transaction(function () use ($request) {
             if ($this->hasStatus($request, Status::APPROVED)) {
                 return;
             }
 
-            RequestStatus::create([
-                'request_number' => $request->request_number,
-                'status_id'      => Status::APPROVED,
-                'date'           => now()->toDateString(),
-                'observation'    => 'Solicitud aprobada tras verificación de requisitos indispensables.',
-            ]);
+            RequestStatus::record(
+                $request->request_number,
+                Status::APPROVED,
+                'Solicitud aprobada tras verificación de requisitos indispensables.'
+            );
         });
     }
 
     /**
      * Verifica si la solicitud ya tiene un estatus específico.
      */
+    protected function markerUserId(HttpRequest $http): ?int
+    {
+        $token = $http->bearerToken();
+        if (! $token || ! str_contains($token, '|')) {
+            return null;
+        }
+
+        $tokenData = PersonalAccessToken::where('token', hash('sha256', explode('|', $token, 2)[1]))->first();
+        if (! $tokenData) {
+            return null;
+        }
+
+        return SystemUser::find($tokenData->tokenable_id)?->user_id;
+    }
+
+    protected function syncMarkedRequirements(RequestModel $request, array $input, ?int $userId): void
+    {
+        $existing = $request->requirements()->get()->keyBy('id');
+        $attach = [];
+        $detach = [];
+
+        foreach ($input as $item) {
+            if (is_array($item)) {
+                $id = (int) $item['requirement_id'];
+                $checked = (bool) ($item['checked'] ?? false);
+            } else {
+                $id = (int) $item;
+                $checked = false;
+            }
+
+            $previous = $existing->get($id);
+
+            if ($checked) {
+                $attach[$id] = [
+                    'user_id' => $previous?->pivot?->user_id ?: $userId,
+                ];
+            } elseif ($previous) {
+                $detach[] = $id;
+            }
+        }
+
+        if ($attach !== []) {
+            $request->requirements()->syncWithoutDetaching($attach);
+        }
+
+        if ($detach !== []) {
+            $request->requirements()->detach($detach);
+        }
+    }
+
+    protected function markedRequirements(RequestModel $request)
+    {
+        return $request->requirements()->orderBy('requirements.id')->get()->each(function ($requirement) {
+            $requirement->pivot->checked = true;
+        });
+    }
+
     protected function hasStatus(RequestModel $request, int $statusId): bool
     {
         return RequestStatus::where('request_number', $request->request_number)

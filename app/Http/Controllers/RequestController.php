@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Request;
+use App\Models\RequestStatus;
+use App\Models\SectorUd;      // 👈 reemplaza a Sector
 use App\Models\State;
 use App\Models\Municipality;
 use App\Models\Parish;
@@ -23,6 +25,9 @@ class RequestController extends ApiController
         $query = $this->withSearch($query, ['request_number']);
         $query = $this->withSort($query, 'date', self::DESC);
 
+        if ($httpRequest->filled('request_type_id')) {
+            $query->where('request_type_id', $httpRequest->request_type_id);
+        }
         if ($httpRequest->filled('state_id')) {
             $query->where('state_id', $httpRequest->state_id);
         }
@@ -47,20 +52,20 @@ class RequestController extends ApiController
     {
         $validator = Validator::make($httpRequest->all(), [
             'date'                   => 'required|date',
-            'person_id'              => 'nullable|string|max:12|exists:sibi.people,person_id',
             'ctu_id'                 => 'nullable|integer|exists:sibi.ctus,id',
-            'regularization_type_id' => 'nullable|integer|exists:sibi.regularization_types,id',
-            'adjudication_id'        => 'nullable|integer|exists:sibi.adjudications,id',
-            'request_type_id'        => 'nullable|integer|exists:sibi.request_types,id',
+            'regularization_type_id' => 'required|string|max:25|exists:sibi.regularization_types,id',
+            'adjudication_id'        => 'nullable|string|max:25|exists:sibi.adjudications,id',
+            'request_type_id'        => 'required|string|size:1|exists:sibi.request_types,id',
             'notes'                  => 'nullable|string|max:2000',
             'state_id'               => 'required|integer',
             'municipality_id'        => 'required|integer',
             'parish_id'              => 'required|integer',
-            'sector_id'              => 'nullable|integer|exists:sibi.sectors,id',
+            // 👇 FK real en BD: sector_id apunta a sector_uds.id_sector_ud
+            'sector_id'              => 'required|integer|exists:sibi.sector_uds,id_sector_ud',
             'neighborhood_id'        => 'nullable|integer|exists:sibi.neighborhoods,id',
-            'manzana'                => 'nullable|string|max:50',
+            'manzana'                => 'required|string|max:50',
             'sector_text'            => 'nullable|string|max:100',
-            'parcela'                => 'nullable|string|max:50',
+            'parcela'                => 'required|string|max:50',
             'urb_o_sector'           => 'nullable|string|max:150',
         ]);
 
@@ -68,44 +73,28 @@ class RequestController extends ApiController
             return $this->returnOne('Errores de validación.', 422, $validator->errors());
         }
 
-        // Validar geografía contra `ambiente`
-        $stateExists = State::where('id', $httpRequest->state_id)
-            ->where('status', self::ACTIVE)
-            ->exists();
-
-        $munExists = Municipality::where('id', $httpRequest->municipality_id)
-            ->where('state_id', $httpRequest->state_id)
-            ->exists();
-
-        $parishExists = Parish::where('id', $httpRequest->parish_id)
-            ->where('municipality_id', $httpRequest->municipality_id)
-            ->exists();
-
-        if (! $stateExists || ! $munExists || ! $parishExists) {
+        if (! $this->locationIsValid($httpRequest->state_id, $httpRequest->municipality_id, $httpRequest->parish_id)) {
             return $this->returnOne('La ubicación seleccionada no es válida.', 422, null);
+        }
+
+        $data = $this->completeSolicitud($validator->validated());
+        if ($data instanceof \Illuminate\Http\JsonResponse) {
+            return $data;
         }
 
         DB::connection('sibi')->beginTransaction();
 
         try {
-            $data = $validator->validated();
 
-            // Generar número de solicitud
-            $data['request_number'] = $this->generateRequestNumber('urban');
+            $kind = ($data['request_type_id'] ?? 'U') === 'R' ? 'rural' : 'urban';
+            $data['request_number'] = $this->generateRequestNumber($kind);
 
             $request = Request::create($data);
 
-            // Estado inicial del expediente: "Solicitud Recibida"
-            DB::connection('sibi')->table('request_statuses')->insert([
-                'request_number' => $request->request_number,
-                'status_id'      => 1,
-                'date'           => now(),
-                'observation'    => 'Solicitud recibida.',
-            ]);
+            RequestStatus::record($request->request_number, 1, 'Solicitud recibida.');
 
             DB::connection('sibi')->commit();
 
-            // Adjuntar ubicación al response
             $this->attachLocation(collect([$request]));
 
             return $this->returnOne('Solicitud registrada correctamente.', 201, $request);
@@ -127,11 +116,11 @@ class RequestController extends ApiController
             'adjudication',
             'regularizationType',
             'requestType',
-            'sector',
+            'sectorUd',                  // 👈 relación renombrada
             'neighborhood',
-            'requestStatuses.status',
-            'adjudicators.person',
-            'families.familyPerson',
+            'statuses.status',
+            'applicants.person',
+            'familyMembers.familyPerson',
         ])->find($requestNumber);
 
         if (! $request) {
@@ -157,18 +146,18 @@ class RequestController extends ApiController
         $validator = Validator::make($httpRequest->all(), [
             'date'                   => 'sometimes|date',
             'ctu_id'                 => 'nullable|integer|exists:sibi.ctus,id',
-            'regularization_type_id' => 'nullable|integer|exists:sibi.regularization_types,id',
-            'adjudication_id'        => 'nullable|integer|exists:sibi.adjudications,id',
-            'request_type_id'        => 'nullable|integer|exists:sibi.request_types,id',
+            'regularization_type_id' => 'sometimes|string|max:25|exists:sibi.regularization_types,id',
+            'adjudication_id'        => 'nullable|string|max:25|exists:sibi.adjudications,id',
+            'request_type_id'        => 'sometimes|string|size:1|exists:sibi.request_types,id',
             'notes'                  => 'nullable|string|max:2000',
             'state_id'               => 'sometimes|integer',
             'municipality_id'        => 'sometimes|integer',
             'parish_id'              => 'sometimes|integer',
-            'sector_id'              => 'nullable|integer|exists:sibi.sectors,id',
+            'sector_id'              => 'sometimes|integer|exists:sibi.sector_uds,id_sector_ud',
             'neighborhood_id'        => 'nullable|integer|exists:sibi.neighborhoods,id',
-            'manzana'                => 'nullable|string|max:50',
+            'manzana'                => 'sometimes|string|max:50',
             'sector_text'            => 'nullable|string|max:100',
-            'parcela'                => 'nullable|string|max:50',
+            'parcela'                => 'sometimes|string|max:50',
             'urb_o_sector'           => 'nullable|string|max:150',
         ]);
 
@@ -176,26 +165,27 @@ class RequestController extends ApiController
             return $this->returnOne('Errores de validación.', 422, $validator->errors());
         }
 
-        // Si cambia la ubicación geográfica, validar de nuevo
-        if ($httpRequest->filled('state_id') || $httpRequest->filled('municipality_id') || $httpRequest->filled('parish_id')) {
-            $stateId        = $httpRequest->state_id ?? $request->state_id;
-            $municipalityId = $httpRequest->municipality_id ?? $request->municipality_id;
-            $parishId       = $httpRequest->parish_id ?? $request->parish_id;
+        $data = array_merge($request->only([
+            'date', 'ctu_id', 'regularization_type_id', 'adjudication_id',
+            'request_type_id', 'notes', 'state_id', 'municipality_id', 'parish_id',
+            'sector_id', 'neighborhood_id', 'manzana', 'sector_text', 'parcela', 'urb_o_sector',
+        ]), $validator->validated());
 
-            $stateExists = State::where('id', $stateId)->where('status', self::ACTIVE)->exists();
-            $munExists   = Municipality::where('id', $municipalityId)->where('state_id', $stateId)->exists();
-            $parishExists = Parish::where('id', $parishId)->where('municipality_id', $municipalityId)->exists();
-
-            if (! $stateExists || ! $munExists || ! $parishExists) {
-                return $this->returnOne('La ubicación seleccionada no es válida.', 422, null);
-            }
+        if (! $this->locationIsValid($data['state_id'] ?? null, $data['municipality_id'] ?? null, $data['parish_id'] ?? null)) {
+            return $this->returnOne('La ubicación seleccionada no es válida.', 422, null);
         }
 
-        $request->update($validator->validated());
+        $data = $this->completeSolicitud($data);
+        if ($data instanceof \Illuminate\Http\JsonResponse) {
+            return $data;
+        }
 
-        $this->attachLocation(collect([$request]));
+        $request->update($data);
 
-        return $this->returnOne('Solicitud actualizada correctamente.', 200, $request->fresh());
+        $fresh = $request->fresh();
+        $this->attachLocation(collect([$fresh]));
+
+        return $this->returnOne('Solicitud actualizada correctamente.', 200, $fresh);
     }
 
     /**
@@ -260,11 +250,65 @@ class RequestController extends ApiController
     }
 
     /**
-     * Adjunta nombres de estado/municipio/parroquia desde `ambiente`.
+     * Completa y valida los datos de la solicitud
+     * usando el modelo real: SectorUd + relación ctus vía uds_ctu.
      */
+    protected function completeSolicitud(array $data)
+    {
+        $sectorUd = SectorUd::with('ctus')
+            ->where('id_sector_ud', $data['sector_id'] ?? null)      // PK real
+            ->where('idparroquia', $data['parish_id'] ?? null)       // FK real a parishes
+            ->first();
+
+        if (! $sectorUd) {
+            return $this->returnOne('El sector/UD no pertenece a la parroquia seleccionada.', 422, null);
+        }
+
+        $ctuIds = $sectorUd->ctus->pluck('id');
+        if ($ctuIds->isEmpty()) {
+            return $this->returnOne('El sector/UD no tiene un CTU asociado. No se puede completar la solicitud.', 422, null);
+        }
+
+        if (empty($data['ctu_id'])) {
+            if ($ctuIds->count() > 1) {
+                return $this->returnOne('Debe seleccionar el CTU del sector/UD.', 422, null);
+            }
+            $data['ctu_id'] = $ctuIds->first();
+        } elseif (! $ctuIds->contains(fn ($id) => (int) $id === (int) $data['ctu_id'])) {
+            return $this->returnOne('El CTU no corresponde al sector/UD seleccionado.', 422, null);
+        }
+
+        if (($data['regularization_type_id'] ?? null) === 'RESIDENCIAL') {
+            $data['adjudication_id'] = 'NO APLICA';
+        } elseif (empty($data['adjudication_id']) || $data['adjudication_id'] === 'NO APLICA') {
+            return $this->returnOne('Debe indicar la forma de adjudicación.', 422, null);
+        }
+
+        return $data;
+    }
+
+    protected function locationIsValid($stateId, $municipalityId, $parishId): bool
+    {
+        $stateExists = State::where('id', $stateId)
+            ->where('status', self::ACTIVE)
+            ->exists();
+
+        $municipalityExists = Municipality::where('id', $municipalityId)
+            ->where('state_id', $stateId)
+            ->exists();
+
+        $parishExists = Parish::where('id', $parishId)
+            ->where('municipality_id', $municipalityId)
+            ->exists();
+
+        return $stateExists && $municipalityExists && $parishExists;
+    }
+
     protected function attachLocation($collection): void
     {
-        if ($collection->isEmpty()) return;
+        if ($collection->isEmpty()) {
+            return;
+        }
 
         $states = State::whereIn('id', $collection->pluck('state_id')->filter()->unique())
             ->pluck('name', 'id');
@@ -276,9 +320,10 @@ class RequestController extends ApiController
             ->pluck('name', 'id');
 
         $collection->transform(function ($item) use ($states, $municipalities, $parishes) {
-            $item->state_name        = $states[$item->state_id] ?? null;
+            $item->state_name = $states[$item->state_id] ?? null;
             $item->municipality_name = $municipalities[$item->municipality_id] ?? null;
-            $item->parish_name       = $parishes[$item->parish_id] ?? null;
+            $item->parish_name = $parishes[$item->parish_id] ?? null;
+
             return $item;
         });
     }

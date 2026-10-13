@@ -6,7 +6,9 @@ use Illuminate\Database\Eloquent\Model;
 
 class RequestStatus extends Model
 {
+    protected $connection = 'sibi';
     protected $table = 'request_statuses';
+    public $incrementing = false;
     public $timestamps = false;
 
     protected $fillable = [
@@ -28,5 +30,19 @@ class RequestStatus extends Model
     public function status()
     {
         return $this->belongsTo(Status::class, 'status_id');
+    }
+
+    public static function record(string $requestNumber, int $statusId, string $observation): void
+    {
+        static::query()->updateOrInsert(
+            [
+                'request_number' => $requestNumber,
+                'status_id' => $statusId,
+            ],
+            [
+                'date' => now()->toDateString(),
+                'observation' => $observation,
+            ]
+        );
     }
 }

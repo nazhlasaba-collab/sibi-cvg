@@ -7,13 +7,12 @@ use Illuminate\Database\Eloquent\Model;
 class RequestRequirement extends Model
 {
     protected $connection = 'sibi';
-    protected $table      = 'request_requirements';
+    protected $table = 'request_requirements';
+    protected $primaryKey = 'requirement_id';
+    public $incrementing = false;
+    public $timestamps = false;
 
-    protected $fillable = ['request_number', 'requirement_id', 'checked'];
-
-    protected $casts = [
-        'checked' => 'boolean',
-    ];
+    protected $fillable = ['requirement_id', 'request_number', 'user_id'];
 
     public function request()
     {
