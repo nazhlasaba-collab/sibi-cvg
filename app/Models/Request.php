@@ -53,9 +53,24 @@ class Request extends Model
         return $this->hasOne(Person::class, 'request_number', 'request_number');
     }
 
+    public function state()
+    {
+        return $this->belongsTo(State::class, 'state_id');
+    }
+
+    public function municipality()
+    {
+        return $this->belongsTo(Municipality::class, 'municipality_id');
+    }
+
+    public function parish()
+    {
+        return $this->belongsTo(Parish::class, 'parish_id');
+    }
+
     public function sectorUd()
     {
-        return $this->belongsTo(SectorUd::class, 'sector_id', 'id_sector_ud');
+        return $this->belongsTo(SectorUd::class, 'sector_id', 'id');
     }
 
     public function neighborhood()

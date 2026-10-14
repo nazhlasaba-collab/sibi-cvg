@@ -60,7 +60,7 @@ class SolicitudResource extends JsonResource
                 $sector = $u->sectorUd;
 
                 return [
-                    'sector'       => $sector->nombre_sector_uds ?? $u->sector,
+                    'sector'       => $sector->name ?? $u->sector,
                     'manzana'      => $u->manz,
                     'parcela'      => $u->parcela,
                     'tipo_parcela' => $u->tipo_parcela,

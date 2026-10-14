@@ -22,9 +22,9 @@ class Ctu extends Model
     {
         return $this->belongsToMany(
             SectorUd::class,
-            'uds_ctu',
-            'id_ctu',
-            'id_ud'
-        );
+            'ctu_sectors',
+            'ctu_id',
+            'sector_id'
+        )->withTimestamps();
     }
 }

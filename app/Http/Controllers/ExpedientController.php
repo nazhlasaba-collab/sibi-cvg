@@ -277,10 +277,6 @@ class ExpedientController extends Controller
         }
 
         DB::connection('sibi')->transaction(function () use ($request) {
-            if ($this->hasStatus($request, Status::APPROVED)) {
-                return;
-            }
-
             RequestStatus::record(
                 $request->request_number,
                 Status::APPROVED,
@@ -349,10 +345,4 @@ class ExpedientController extends Controller
         });
     }
 
-    protected function hasStatus(RequestModel $request, int $statusId): bool
-    {
-        return RequestStatus::where('request_number', $request->request_number)
-            ->where('status_id', $statusId)
-            ->exists();
-    }
 }

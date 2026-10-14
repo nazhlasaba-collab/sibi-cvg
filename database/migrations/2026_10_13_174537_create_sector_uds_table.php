@@ -11,16 +11,20 @@ return new class extends Migration
     public function up(): void
     {
         Schema::connection('sibi')->create($this->table, function (Blueprint $table) {
-            $table->integer('id_sector_ud')->primary();
-            $table->char('cod_sector_uds', 3)->nullable();
-            $table->string('nombre_sector_uds', 50)->nullable();
+            $table->integer('id')->primary();
+            $table->char('code', 3)->nullable();
+            $table->string('name', 50)->nullable();
 
-           
-            $table->integer('idparroquia')->nullable()->index();
+            $table->unsignedBigInteger('parish_id')->nullable()->index();
+
+            $table->foreign('parish_id')
+                ->references('id')
+                ->on('parishes')
+                ->cascadeOnDelete();
 
             $table->unique(
-                ['idparroquia', 'cod_sector_uds'],
-                'sector_uds_parroquia_code_unique'
+                ['parish_id', 'code'],
+                'sector_uds_parish_code_unique'
             );
         });
     }

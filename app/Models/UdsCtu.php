@@ -7,11 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 class UdsCtu extends Model
 {
     protected $connection = 'sibi';
-    protected $table = 'uds_ctu';
+    protected $table = 'ctu_sectors';
 
     public $incrementing = false;
-    public $timestamps = false;
-    protected $primaryKey = null;   // PK compuesta → null
+    public $timestamps = true;
+    protected $primaryKey = null;
 
-    protected $fillable = ['id_ud', 'id_ctu'];
+    protected $fillable = ['sector_id', 'ctu_id'];
 }

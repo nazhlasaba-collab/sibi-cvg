@@ -10,16 +10,16 @@ class SectorUd extends Model
 {
     protected $connection = 'sibi';
     protected $table = 'sector_uds';
-    protected $primaryKey = 'id_sector_ud';
-    public $incrementing = false;   // ⚠️ parece ser PK manual, sin autoincrement
+    protected $primaryKey = 'id';
+    public $incrementing = false;
     protected $keyType = 'int';
     public $timestamps = false;
 
     protected $fillable = [
-        'id_sector_ud',
-        'cod_sector_uds',
-        'nombre_sector_uds',
-        'idparroquia',
+        'id',
+        'code',
+        'name',
+        'parish_id',
     ];
 
     /* ============================================================
@@ -28,17 +28,16 @@ class SectorUd extends Model
 
     public function parish(): BelongsTo
     {
-        return $this->belongsTo(Parish::class, 'idparroquia', 'id');
+        return $this->belongsTo(Parish::class, 'parish_id', 'id');
     }
 
     public function ctus(): BelongsToMany
     {
         return $this->belongsToMany(
             Ctu::class,
-            'uds_ctu',           // pivote
-            'id_ud',             // FK de SectorUd en la pivote
-            'id_ctu'             // FK de Ctu en la pivote
-        );
-        // ⚠️ sin ->withTimestamps() porque uds_ctu no tiene created_at/updated_at
+            'ctu_sectors',
+            'sector_id',
+            'ctu_id'
+        )->withTimestamps();
     }
 }

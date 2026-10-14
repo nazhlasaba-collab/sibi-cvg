@@ -10,7 +10,7 @@ class State extends Model
 {
     use HasFactory;
 
-    public $connection = 'ambiente';
+    protected $connection = 'sibi';
 
     protected $table = 'states';
 

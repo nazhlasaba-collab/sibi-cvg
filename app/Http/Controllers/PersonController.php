@@ -196,11 +196,18 @@ class PersonController extends ApiController
                 $person->update($data);
             }
 
-            RequestStatus::record(
-                $request->request_number,
-                1,
-                'Solicitante registrado: ' . $person->person_id
-            );
+            $observation = 'Solicitante registrado: ' . $person->person_id;
+            $alreadyAdvanced = RequestStatus::where('request_number', $request->request_number)
+                ->where('status_id', '>', 1)
+                ->exists();
+
+            if ($alreadyAdvanced) {
+                RequestStatus::where('request_number', $request->request_number)
+                    ->where('status_id', 1)
+                    ->update(['observation' => $observation]);
+            } else {
+                RequestStatus::record($request->request_number, 1, $observation);
+            }
 
             DB::connection('sibi')->commit();
 

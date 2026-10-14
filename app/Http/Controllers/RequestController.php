@@ -38,9 +38,9 @@ class RequestController extends ApiController
             $query->where('parish_id', $httpRequest->parish_id);
         }
 
-        $data = $query->paginate($httpRequest->per_page ?? 15);
+        $data = $query->get();
 
-        $this->attachLocation($data->getCollection());
+        $this->attachLocation($data);
 
         return $this->returnOne('Solicitudes obtenidas.', 200, $this->getStruct($data));
     }
@@ -57,11 +57,10 @@ class RequestController extends ApiController
             'adjudication_id'        => 'nullable|string|max:25|exists:sibi.adjudications,id',
             'request_type_id'        => 'required|string|size:1|exists:sibi.request_types,id',
             'notes'                  => 'nullable|string|max:2000',
-            'state_id'               => 'required|integer',
-            'municipality_id'        => 'required|integer',
-            'parish_id'              => 'required|integer',
-            // 👇 FK real en BD: sector_id apunta a sector_uds.id_sector_ud
-            'sector_id'              => 'required|integer|exists:sibi.sector_uds,id_sector_ud',
+            'state_id'               => 'required|integer|exists:sibi.states,id',
+            'municipality_id'        => 'required|integer|exists:sibi.municipalities,id',
+            'parish_id'              => 'required|integer|exists:sibi.parishes,id',
+            'sector_id'              => 'required|integer|exists:sibi.sector_uds,id',
             'neighborhood_id'        => 'nullable|integer|exists:sibi.neighborhoods,id',
             'manzana'                => 'required|string|max:50',
             'sector_text'            => 'nullable|string|max:100',
@@ -150,10 +149,10 @@ class RequestController extends ApiController
             'adjudication_id'        => 'nullable|string|max:25|exists:sibi.adjudications,id',
             'request_type_id'        => 'sometimes|string|size:1|exists:sibi.request_types,id',
             'notes'                  => 'nullable|string|max:2000',
-            'state_id'               => 'sometimes|integer',
-            'municipality_id'        => 'sometimes|integer',
-            'parish_id'              => 'sometimes|integer',
-            'sector_id'              => 'sometimes|integer|exists:sibi.sector_uds,id_sector_ud',
+            'state_id'               => 'sometimes|integer|exists:sibi.states,id',
+            'municipality_id'        => 'sometimes|integer|exists:sibi.municipalities,id',
+            'parish_id'              => 'sometimes|integer|exists:sibi.parishes,id',
+            'sector_id'              => 'sometimes|integer|exists:sibi.sector_uds,id',
             'neighborhood_id'        => 'nullable|integer|exists:sibi.neighborhoods,id',
             'manzana'                => 'sometimes|string|max:50',
             'sector_text'            => 'nullable|string|max:100',
@@ -251,13 +250,13 @@ class RequestController extends ApiController
 
     /**
      * Completa y valida los datos de la solicitud
-     * usando el modelo real: SectorUd + relación ctus vía uds_ctu.
+     * usando el modelo real: SectorUd + relación ctus vía ctu_sectors.
      */
     protected function completeSolicitud(array $data)
     {
         $sectorUd = SectorUd::with('ctus')
-            ->where('id_sector_ud', $data['sector_id'] ?? null)      // PK real
-            ->where('idparroquia', $data['parish_id'] ?? null)       // FK real a parishes
+            ->where('id', $data['sector_id'] ?? null)
+            ->where('parish_id', $data['parish_id'] ?? null)
             ->first();
 
         if (! $sectorUd) {

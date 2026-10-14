@@ -24,7 +24,7 @@ class StoreSolicitudRequest extends FormRequest
             // ❌ Eliminada:
             // 'solicitante.ci_solicitante' => 'required|string|max:12',
 
-            'ubicacion.cod_sector'     => 'nullable|integer|exists:sector_uds,id_sector_ud',
+            'ubicacion.cod_sector'     => 'nullable|integer|exists:sector_uds,id',
             'ubicacion.manz'           => 'nullable|string|max:15',
             'ubicacion.parcela'        => 'nullable|string|max:8',
             'ubicacion.sector'         => 'nullable|string|max:25',

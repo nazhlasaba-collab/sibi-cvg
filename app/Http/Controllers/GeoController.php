@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\State;
 use App\Models\Municipality;
 use App\Models\Parish;
-use App\Models\Sector;
+use App\Models\SectorUd;
 use App\Models\Neighborhood;
 
 class GeoController extends ApiController
@@ -41,7 +41,7 @@ class GeoController extends ApiController
 
     public function sectors(int $parish)
     {
-        $data = Sector::where('parish_id', $parish)
+        $data = SectorUd::where('parish_id', $parish)
             ->orderBy('name', self::ASC)
             ->get(['id', 'code', 'name']);
 
@@ -50,7 +50,7 @@ class GeoController extends ApiController
 
     public function ctusBySector(int $sector)
     {
-        $sectorModel = Sector::with(['ctus' => function ($query) {
+        $sectorModel = SectorUd::with(['ctus' => function ($query) {
             $query->orderBy('name', self::ASC);
         }])->find($sector);
 
