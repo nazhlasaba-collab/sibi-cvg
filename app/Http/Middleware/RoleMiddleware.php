@@ -18,14 +18,14 @@ class RoleMiddleware
      * @param  \Closure  $next
      * @return mixed
      */
-    public function handle($request, Closure $next, $role)
+    public function handle($request, Closure $next, ...$roles)
     {
         $token = $request->bearerToken();
         $token_array = explode("|", $token);
         $token_data = PersonalAccessToken::where("token", hash('sha256', $token_array[1]))->first();
         $system_user = SystemUser::where('id', $token_data->tokenable_id)->where('status', ApiController::ACTIVE)->first();
 
-        if (!$system_user->hasRole($role)) {
+        if (!$system_user->hasAnyRole($roles)) {
             return response()->json([
                 'message' => "Este usuario no tiene acceso al sistema.",
                 'code' => 403,

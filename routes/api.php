@@ -68,7 +68,6 @@ Route::middleware(['auth:sanctum', 'system'])->prefix('sibi')->group(function ()
     });
 
     // ---- FAMILY (Familiares del solicitante) ----
-    // Usa los mismos permisos que PERSON (son personas asociadas a la solicitud)
     Route::middleware('module:person.view')->group(function () {
         Route::get('/requests/{request_number}/families', [FamilyController::class, 'index']);
         Route::get('/relationships', [RelationshipController::class, 'index']);
@@ -80,7 +79,6 @@ Route::middleware(['auth:sanctum', 'system'])->prefix('sibi')->group(function ()
     });
 
     // ---- ADJUDICATOR (Adjudicatarios de la solicitud) ----
-    // Usa los mismos permisos que PERSON (son personas asociadas a la solicitud)
     Route::middleware('module:person.view')->group(function () {
         Route::get('/requests/{request_number}/adjudicators', [AdjudicatorController::class, 'index']);
     });
@@ -90,6 +88,7 @@ Route::middleware(['auth:sanctum', 'system'])->prefix('sibi')->group(function ()
     });
 
     // ---- RECORD (Expediente) ----
+    // ⚠️ Antes de inspección: aquí se aprueba la solicitud (status_id = 2).
     Route::middleware('module:record.view')->group(function () {
         Route::get('/requirements', [ExpedientController::class, 'indexRequirements']);
         Route::get('/expedients/{request_number}/missing', [ExpedientController::class, 'missing']);
@@ -102,6 +101,27 @@ Route::middleware(['auth:sanctum', 'system'])->prefix('sibi')->group(function ()
         Route::post('/expedients/{request_number}/approve', [ExpedientController::class, 'approve']);
     });
 
+    // ---- INSPECTION (Inspección) ----
+Route::middleware('module:request.view')->group(function () {
+    Route::get('/requests/{request_number}/inspections', [InspectionController::class, 'indexByRequest']);
+    Route::get('/inspections/{id}',                      [InspectionController::class, 'show']);
+});
+
+Route::middleware(['module:request.edit', 'role:technical,admin'])->group(function () {
+    Route::post('/requests/{request_number}/inspections', [InspectionController::class, 'storeForRequest']);
+
+    Route::put('/inspections/{id}/basic-info',       [InspectionController::class, 'updateBasicInfo']);
+    Route::put('/inspections/{id}/boundaries',       [InspectionController::class, 'updateBoundaries']);
+    Route::put('/inspections/{id}/benefactions',     [InspectionController::class, 'updateBenefactions']);
+    Route::put('/inspections/{id}/land-data',        [InspectionController::class, 'updateLandData']);
+    Route::put('/inspections/{id}/operational-data', [InspectionController::class, 'updateOperationalData']);
+    Route::put('/inspections/{id}/culminate',        [InspectionController::class, 'culminate']);
+});
+
+Route::middleware(['module:request.edit', 'role:admin'])->group(function () {
+    Route::delete('/inspections/{id}', [InspectionController::class, 'destroy']);
+});
+
     // ---- DOCUMENT (Documentación) ----
     Route::middleware('module:document.view')->group(function () {
         Route::get('/requests/{request_number}/documents', [DocumentController::class, 'indexByRequest']);
@@ -112,14 +132,4 @@ Route::middleware(['auth:sanctum', 'system'])->prefix('sibi')->group(function ()
         Route::delete('/documents/{id}', [DocumentController::class, 'destroy']);
     });
 
-    // ---- INSPECTION (Inspección) ----
-    Route::middleware('module:inspection.view')->group(function () {
-        Route::get('/requests/{request_number}/inspections', [InspectionController::class, 'indexByRequest']);
-        Route::get('/inspections/{id}', [InspectionController::class, 'show']);
-    });
-    Route::middleware('module:inspection.edit')->group(function () {
-        Route::post('/requests/{request_number}/inspections', [InspectionController::class, 'storeForRequest']);
-        Route::put('/inspections/{id}', [InspectionController::class, 'update']);
-        Route::delete('/inspections/{id}', [InspectionController::class, 'destroy']);
-    });
-});
+}); // ← cierre del 

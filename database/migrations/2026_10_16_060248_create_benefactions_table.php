@@ -6,40 +6,32 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
+    protected $connection = 'sibi';
+
     public function up(): void
     {
-        Schema::create('benefactions', function (Blueprint $table) {
-           
-            $table->id();
-            
+        Schema::connection('sibi')->create('benefactions', function (Blueprint $table) {
+            $table->bigIncrements('id');
+
             $table->unsignedBigInteger('inspection_id')->nullable();
-            $table->foreign('inspection_id')
-                  ->references('id')
-                  ->on('inspections')
-                  ->onDelete('set null'); 
-            
-            
             $table->unsignedBigInteger('occupant_id')->nullable();
-        
-            
             $table->string('occupant_occupation', 2)->nullable();
-            
-           
             $table->string('owner_address', 50)->nullable();
-            
-           
             $table->text('description')->nullable();
+
+            $table->index('inspection_id');
+            $table->index('occupant_id');
+
+            $table->foreign('inspection_id')
+                ->references('id')
+                ->on('inspections')
+                ->onUpdate('cascade')
+                ->onDelete('set null');
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::dropIfExists('benefactions');
+        Schema::connection('sibi')->dropIfExists('benefactions');
     }
 };
