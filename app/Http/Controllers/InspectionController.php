@@ -17,6 +17,7 @@ use App\Models\Inspection;
 use App\Models\LandData;
 use App\Models\Occupant;
 use App\Models\OperationalData;
+use App\Models\Person;
 use App\Models\Request as Solicitud;
 use App\Models\RequestStatus;
 use Illuminate\Http\Request as HttpRequest;
@@ -86,10 +87,99 @@ class InspectionController extends ApiController
     protected function loadInspection(int $id): ?Inspection
     {
         return Inspection::with([
-            'request', 'cadastralCode', 'boundary', 'landData',
+            'request.person', 'cadastralCode', 'boundary', 'landData',
             'operationalData.technician', 'operationalData.coordinator',
             'benefactions.occupants.person',
         ])->find($id);
+    }
+
+    /**
+     * Resuelve la persona ocupante de una bienhechuría según el tipo de ocupación
+     * y devuelve los datos `owner_*` que deben guardarse en la bienhechuría.
+     *
+     *  - owner  → el solicitante de la solicitud (datos tomados de `people`).
+     *  - otros  → se busca por cédula en `people`; si no existe se crea.
+     *  - sin tipo / sin cédula → no se vincula persona.
+     *
+     * @return array{0: ?Person, 1: array}
+     * @throws \InvalidArgumentException con mensaje para el usuario (422)
+     */
+    protected function resolveOccupant(array $b, ?Person $applicant): array
+    {
+        $type = $b['occupation_type'] ?? null;
+
+        // ---- Propietario: se trae al solicitante ----
+        if ($type === 'owner') {
+            if (! $applicant) {
+                throw new \InvalidArgumentException(
+                    'La solicitud no tiene solicitante registrado; no se puede marcar al ocupante como propietario.'
+                );
+            }
+
+            return [$applicant, [
+                'owner_id_type'    => $applicant->tax_id_prefix,
+                'owner_id_number'  => $applicant->tax_id,
+                'owner_first_name' => $applicant->first_name,
+                'owner_last_name'  => $applicant->last_name,
+            ]];
+        }
+
+        // ---- Sin tipo o sin cédula: no se vincula persona ----
+        if ($type === null || empty($b['owner_id_type']) || empty($b['owner_id_number'])) {
+            return [null, []];
+        }
+
+        // ---- No propietario / arrendada / al cuido / otra: buscar o crear en `people` ----
+        $prefix   = strtoupper($b['owner_id_type']);
+        $number   = trim($b['owner_id_number']);
+        $personId = $prefix . '-' . $number;
+
+        $person = Person::find($personId);
+
+        if (! $person) {
+            if (empty($b['owner_first_name']) || empty($b['owner_last_name'])) {
+                throw new \InvalidArgumentException(
+                    "La persona {$personId} no existe. Indique nombre y apellido para registrarla."
+                );
+            }
+
+            $extra = array_filter($b['person'] ?? [], fn ($v) => $v !== null && $v !== '');
+
+            $person = Person::create(array_merge($extra, [
+                'person_id'      => $personId,
+                'tax_id_prefix'  => $prefix,
+                'tax_id'         => $number,
+                'first_name'     => $b['owner_first_name'],
+                'last_name'      => $b['owner_last_name'],
+                'person_type'    => $prefix === 'J' ? 'J' : 'N',
+                'request_number' => null,
+            ]));
+        }
+
+        return [$person, [
+            'owner_id_type'    => $person->tax_id_prefix ?? $prefix,
+            'owner_id_number'  => $person->tax_id ?? $number,
+            'owner_first_name' => $person->first_name,
+            'owner_last_name'  => $person->last_name,
+        ]];
+    }
+
+    /** Deja a `$person` como único ocupante de la bienhechuría (o ninguno si es null). */
+    protected function syncOccupant(Benefaction $benefaction, ?Person $person): void
+    {
+        $query = Occupant::where('benefaction_id', $benefaction->id);
+
+        if (! $person) {
+            $query->delete();
+            return;
+        }
+
+        (clone $query)->where('person_id', '!=', $person->person_id)->delete();
+
+        Occupant::firstOrCreate([
+            'benefaction_id' => $benefaction->id,
+            'person_id'      => $person->person_id,
+        ]);
     }
 
     /* ============================================================
@@ -103,7 +193,7 @@ class InspectionController extends ApiController
         if (! $request) return $this->returnOne('Solicitud no encontrada.', 404, null);
 
         $inspections = Inspection::with([
-                'cadastralCode', 'boundary', 'landData',
+                'request.person', 'cadastralCode', 'boundary', 'landData',
                 'operationalData.technician', 'operationalData.coordinator',
                 'benefactions.occupants.person',
             ])
@@ -230,30 +320,50 @@ class InspectionController extends ApiController
     /** PUT /sibi/inspections/{id}/benefactions */
     public function updateBenefactions(UpdateInspectionBenefactionsRequest $req, int $id)
     {
-        $inspection = Inspection::find($id);
+        $inspection = Inspection::with('request.person')->find($id);
         if (! $inspection) return $this->returnOne('Inspección no encontrada.', 404, null);
         if ($err = $this->ensureEditable($inspection, $req->user())) return $err;
 
         $benefactions = $req->validated()['benefactions'];
+        $applicant    = $inspection->request?->person;
 
         DB::connection('sibi')->beginTransaction();
         try {
-            // Eliminar las que ya no vienen
+            // Eliminar las que ya no vienen (occupants cae por FK cascade)
             $idsToKeep = collect($benefactions)->pluck('id')->filter()->all();
             Benefaction::where('inspection_id', $inspection->id)
                 ->when(! empty($idsToKeep), fn ($q) => $q->whereNotIn('id', $idsToKeep))
                 ->delete();
 
             foreach ($benefactions as $b) {
-                Benefaction::updateOrCreate(
-                    ['id' => $b['id'] ?? null, 'inspection_id' => $inspection->id],
-                    array_merge($b, ['inspection_id' => $inspection->id])
+                [$person, $ownerData] = $this->resolveOccupant($b, $applicant);
+
+                $attrs = array_merge(
+                    collect($b)->except(['id', 'person'])->all(),
+                    $ownerData,
+                    ['inspection_id' => $inspection->id]
                 );
+
+                $benefaction = ! empty($b['id'])
+                    ? Benefaction::where('inspection_id', $inspection->id)->find($b['id'])
+                    : null;
+
+                if ($benefaction) {
+                    $benefaction->update($attrs);
+                } else {
+                    $benefaction = Benefaction::create($attrs);
+                }
+
+                $this->syncOccupant($benefaction, $person);
             }
 
             DB::connection('sibi')->commit();
             return $this->returnOne('Bienhechurías actualizadas.', 200,
                 new InspectionResource($this->loadInspection($inspection->id)));
+
+        } catch (\InvalidArgumentException $e) {
+            DB::connection('sibi')->rollBack();
+            return $this->returnOne($e->getMessage(), 422, null);
 
         } catch (\Throwable $e) {
             DB::connection('sibi')->rollBack();

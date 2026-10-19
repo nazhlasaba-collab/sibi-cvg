@@ -20,6 +20,13 @@ class InspectionResource extends JsonResource
             'status_label'    => $this->status?->label(),
             'user_id'         => $this->user_id,
 
+            // Solicitante de la solicitud (se usa para autocompletar al ocupante "Propietario")
+            'applicant' => $this->whenLoaded('request', fn () =>
+                $this->request && $this->request->relationLoaded('person') && $this->request->person
+                    ? $this->personSummary($this->request->person)
+                    : null
+            ),
+
             // Pestaña Información Básica
             'cadastral_code' => $this->whenLoaded('cadastralCode', fn () => $this->cadastralCode ? [
                 'id'                => $this->cadastralCode->id,
@@ -65,6 +72,20 @@ class InspectionResource extends JsonResource
                     'registry_circuit'        => $b->registry_circuit,
                     'owner_address'           => $b->owner_address,
                     'benefaction_description' => $b->benefaction_description,
+
+                    // Ocupantes vinculados en `occupants` (con datos de `people`)
+                    'occupants' => $b->relationLoaded('occupants')
+                        ? $b->occupants->map(fn ($o) => [
+                            'id'           => $o->id,
+                            'person_id'    => $o->person_id,
+                            'is_applicant' => $this->request_number !== null
+                                && $o->relationLoaded('person')
+                                && $o->person?->request_number === $this->request_number,
+                            'person'       => $o->relationLoaded('person') && $o->person
+                                ? $this->personSummary($o->person)
+                                : null,
+                        ])
+                        : [],
                 ])
             ),
 
@@ -101,6 +122,20 @@ class InspectionResource extends JsonResource
                 'occupant_full_name' => $this->operationalData->occupant_full_name,
                 'occupant_id_number' => $this->operationalData->occupant_id_number,
             ] : null),
+        ];
+    }
+
+    protected function personSummary($person): array
+    {
+        return [
+            'person_id'     => $person->person_id,
+            'tax_id_prefix' => $person->tax_id_prefix,
+            'tax_id'        => $person->tax_id,
+            'first_name'    => $person->first_name,
+            'last_name'     => $person->last_name,
+            'person_type'   => $person->person_type,
+            'phone'         => $person->phone,
+            'address'       => $person->address,
         ];
     }
 }
