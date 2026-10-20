@@ -457,6 +457,10 @@ class InspectionController extends ApiController
             return $this->returnOne('Solo un administrador puede eliminar inspecciones.', 403, null);
         }
 
+        if ($inspection->isCulminada()) {
+            return $this->returnOne('No se puede eliminar una inspección culminada.', 422, null);
+        }
+
         DB::connection('sibi')->beginTransaction();
         try {
             CadastralCode::where('inspection_id', $id)->delete();

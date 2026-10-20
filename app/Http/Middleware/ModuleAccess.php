@@ -24,8 +24,9 @@ class ModuleAccess
         'document.view'   => ['admin', 'real-property'],
         'document.edit'   => ['admin', 'real-property'],
 
-        'inspection.view' => ['admin', 'real-property', 'technical'],
-        'inspection.edit' => ['admin', 'technical'],
+        'inspection.view'   => ['admin', 'real-property', 'technical'],
+        'inspection.edit'   => ['admin', 'technical'],
+        'inspection.delete' => ['admin'],
     ];
 
     public function handle(Request $request, Closure $next, string $module): Response

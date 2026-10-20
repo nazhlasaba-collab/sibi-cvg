@@ -49,10 +49,10 @@ Route::middleware(['auth:sanctum', 'system'])->prefix('sibi')->group(function ()
         Route::get('/requests', [RequestController::class, 'index']);
         Route::get('/requests/{request_number}', [RequestController::class, 'show']);
     });
+    // Las solicitudes no se eliminan.
     Route::middleware('module:request.edit')->group(function () {
         Route::post('/requests', [RequestController::class, 'store']);
         Route::put('/requests/{request_number}', [RequestController::class, 'update']);
-        Route::delete('/requests/{request_number}', [RequestController::class, 'destroy']);
     });
 
     // ---- PERSON (Solicitante) ----
@@ -102,25 +102,28 @@ Route::middleware(['auth:sanctum', 'system'])->prefix('sibi')->group(function ()
     });
 
     // ---- INSPECTION (Inspección) ----
-Route::middleware('module:request.view')->group(function () {
-    Route::get('/requests/{request_number}/inspections', [InspectionController::class, 'indexByRequest']);
-    Route::get('/inspections/{id}',                      [InspectionController::class, 'show']);
-});
+    // Ver: admin, real-property y technical.
+    // Crear y editar (solo si está iniciada; culminada la sigue el admin): admin y technical.
+    // Eliminar (solo si no está culminada): admin.
+    Route::middleware('module:inspection.view')->group(function () {
+        Route::get('/requests/{request_number}/inspections', [InspectionController::class, 'indexByRequest']);
+        Route::get('/inspections/{id}',                      [InspectionController::class, 'show']);
+    });
 
-Route::middleware(['module:request.edit', 'role:technical,admin'])->group(function () {
-    Route::post('/requests/{request_number}/inspections', [InspectionController::class, 'storeForRequest']);
+    Route::middleware('module:inspection.edit')->group(function () {
+        Route::post('/requests/{request_number}/inspections', [InspectionController::class, 'storeForRequest']);
 
-    Route::put('/inspections/{id}/basic-info',       [InspectionController::class, 'updateBasicInfo']);
-    Route::put('/inspections/{id}/boundaries',       [InspectionController::class, 'updateBoundaries']);
-    Route::put('/inspections/{id}/benefactions',     [InspectionController::class, 'updateBenefactions']);
-    Route::put('/inspections/{id}/land-data',        [InspectionController::class, 'updateLandData']);
-    Route::put('/inspections/{id}/operational-data', [InspectionController::class, 'updateOperationalData']);
-    Route::put('/inspections/{id}/culminate',        [InspectionController::class, 'culminate']);
-});
+        Route::put('/inspections/{id}/basic-info',       [InspectionController::class, 'updateBasicInfo']);
+        Route::put('/inspections/{id}/boundaries',       [InspectionController::class, 'updateBoundaries']);
+        Route::put('/inspections/{id}/benefactions',     [InspectionController::class, 'updateBenefactions']);
+        Route::put('/inspections/{id}/land-data',        [InspectionController::class, 'updateLandData']);
+        Route::put('/inspections/{id}/operational-data', [InspectionController::class, 'updateOperationalData']);
+        Route::put('/inspections/{id}/culminate',        [InspectionController::class, 'culminate']);
+    });
 
-Route::middleware(['module:request.edit', 'role:admin'])->group(function () {
-    Route::delete('/inspections/{id}', [InspectionController::class, 'destroy']);
-});
+    Route::middleware('module:inspection.delete')->group(function () {
+        Route::delete('/inspections/{id}', [InspectionController::class, 'destroy']);
+    });
 
     // ---- DOCUMENT (Documentación) ----
     Route::middleware('module:document.view')->group(function () {

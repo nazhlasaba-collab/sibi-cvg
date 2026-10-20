@@ -188,34 +188,11 @@ class RequestController extends ApiController
     }
 
     /**
-     * DELETE /api/sibi/requests/{request_number}
+     * Las solicitudes no se eliminan.
      */
     public function destroy(string $requestNumber)
     {
-        $request = Request::find($requestNumber);
-
-        if (! $request) {
-            return $this->returnOne('Solicitud no encontrada.', 404, null);
-        }
-
-        DB::connection('sibi')->beginTransaction();
-
-        try {
-            // Eliminar dependencias (por si no hay ON DELETE CASCADE)
-            DB::connection('sibi')->table('request_statuses')->where('request_number', $requestNumber)->delete();
-            DB::connection('sibi')->table('adjudicators')->where('request_number', $requestNumber)->delete();
-            DB::connection('sibi')->table('families')->where('request_number', $requestNumber)->delete();
-
-            $request->delete();
-
-            DB::connection('sibi')->commit();
-
-            return $this->returnOne('Solicitud eliminada correctamente.', 200, null);
-
-        } catch (\Throwable $e) {
-            DB::connection('sibi')->rollBack();
-            return $this->returnOne('Error al eliminar la solicitud.', 500, $e->getMessage());
-        }
+        return $this->returnOne('Las solicitudes no pueden eliminarse.', 403, null);
     }
 
     /**
