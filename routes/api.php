@@ -3,11 +3,9 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\UserController;
-use App\Http\Controllers\RequestController;
+use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\PersonController;
-use App\Http\Controllers\FamilyController;
 use App\Http\Controllers\AdjudicatorController;
-use App\Http\Controllers\RelationshipController;
 use App\Http\Controllers\ExpedientController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\InspectionController;
@@ -44,74 +42,62 @@ Route::middleware(['auth:sanctum', 'system'])->prefix('geo')->group(function () 
 // ============================
 Route::middleware(['auth:sanctum', 'system'])->prefix('sibi')->group(function () {
 
-    // ---- REQUEST (Solicitud) ----
+    // ---- APPLICATION----
     Route::middleware('module:request.view')->group(function () {
-        Route::get('/requests', [RequestController::class, 'index']);
-        Route::get('/requests/{request_number}', [RequestController::class, 'show']);
+        Route::get('/application', [ApplicationController::class, 'index']);
+        Route::get('/application/{id}', [ApplicationController::class, 'show']);
     });
-    // Las solicitudes no se eliminan.
+    
     Route::middleware('module:request.edit')->group(function () {
-        Route::post('/requests', [RequestController::class, 'store']);
-        Route::put('/requests/{request_number}', [RequestController::class, 'update']);
+        Route::post('/application', [ApplicationController::class, 'store']);
+        Route::put('/application/{id}', [ApplicationController::class, 'update']);
     });
 
-    // ---- PERSON (Solicitante) ----
+    // ---- PERSON  ----
     Route::middleware('module:person.view')->group(function () {
         Route::get('/persons', [PersonController::class, 'index']);
-        Route::get('/requests/{request_number}/person', [PersonController::class, 'showByRequest']);
+        Route::get('/application/{id}/person', [PersonController::class, 'showByRequest']);
     });
     Route::middleware('module:person.edit')->group(function () {
         Route::post('/persons', [PersonController::class, 'store']);
-        Route::post('/requests/{request_number}/person', [PersonController::class, 'storeForRequest']);
-        Route::put('/requests/{request_number}/person', [PersonController::class, 'updateForRequest']);
-        Route::post('/requests/{request_number}/person/legal-entity', [PersonController::class, 'storeLegalEntity']);
+        Route::post('/application/{id}/person', [PersonController::class, 'storeForRequest']);
+        Route::put('/application/{id}/person', [PersonController::class, 'updateForRequest']);
+        Route::post('/application/{id}/person/legal-entity', [PersonController::class, 'storeLegalEntity']);
     });
 
-    // ---- FAMILY (Familiares del solicitante) ----
+    // ---- ADJUDICATOR  ----
     Route::middleware('module:person.view')->group(function () {
-        Route::get('/requests/{request_number}/families', [FamilyController::class, 'index']);
-        Route::get('/relationships', [RelationshipController::class, 'index']);
+        
+        Route::get('/application/{id}/adjudicators', [AdjudicatorController::class, 'index']);
     });
     Route::middleware('module:person.edit')->group(function () {
-        Route::post('/requests/{request_number}/families', [FamilyController::class, 'store']);
-        Route::put('/requests/{request_number}/families/{id}', [FamilyController::class, 'update']);
-        Route::delete('/requests/{request_number}/families/{id}', [FamilyController::class, 'destroy']);
+        Route::post('/application/{id}/adjudicators', [AdjudicatorController::class, 'store']);
+        Route::put('/application/{id}/adjudicators/{adjudicator}', [AdjudicatorController::class, 'update']);
+        Route::delete('/application/{id}/adjudicators/{adjudicator}', [AdjudicatorController::class, 'destroy']);
     });
 
-    // ---- ADJUDICATOR (Adjudicatarios de la solicitud) ----
-    Route::middleware('module:person.view')->group(function () {
-        Route::get('/requests/{request_number}/adjudicators', [AdjudicatorController::class, 'index']);
-    });
-    Route::middleware('module:person.edit')->group(function () {
-        Route::post('/requests/{request_number}/adjudicators', [AdjudicatorController::class, 'store']);
-        Route::delete('/requests/{request_number}/adjudicators/{id}', [AdjudicatorController::class, 'destroy']);
-    });
-
-    // ---- RECORD (Expediente) ----
-    // ⚠️ Antes de inspección: aquí se aprueba la solicitud (status_id = 2).
+    // ---- RECORD ----
+    
     Route::middleware('module:record.view')->group(function () {
         Route::get('/requirements', [ExpedientController::class, 'indexRequirements']);
-        Route::get('/expedients/{request_number}/missing', [ExpedientController::class, 'missing']);
-        Route::get('/expedients/{request_number}/status', [ExpedientController::class, 'status']);
-        Route::get('/expedients/{request_number}/debug', [ExpedientController::class, 'debug']);
+        Route::get('/expedients/{id}/missing', [ExpedientController::class, 'missing']);
+        Route::get('/expedients/{id}/status', [ExpedientController::class, 'status']);
+        Route::get('/expedients/{id}/debug', [ExpedientController::class, 'debug']);
     });
     Route::middleware('module:record.edit')->group(function () {
-        Route::post('/expedients/{request_number}', [ExpedientController::class, 'store']);
-        Route::put('/expedients/{request_number}/requirements', [ExpedientController::class, 'updateRequirements']);
-        Route::post('/expedients/{request_number}/approve', [ExpedientController::class, 'approve']);
+        Route::post('/expedients/{id}', [ExpedientController::class, 'store']);
+        Route::put('/expedients/{id}/requirements', [ExpedientController::class, 'updateRequirements']);
+        Route::post('/expedients/{id}/approve', [ExpedientController::class, 'approve']);
     });
 
-    // ---- INSPECTION (Inspección) ----
-    // Ver: admin, real-property y technical.
-    // Crear y editar (solo si está iniciada; culminada la sigue el admin): admin y technical.
-    // Eliminar (solo si no está culminada): admin.
+   
     Route::middleware('module:inspection.view')->group(function () {
-        Route::get('/requests/{request_number}/inspections', [InspectionController::class, 'indexByRequest']);
+        Route::get('/application/{id}/inspections', [InspectionController::class, 'indexByRequest']);
         Route::get('/inspections/{id}',                      [InspectionController::class, 'show']);
     });
 
     Route::middleware('module:inspection.edit')->group(function () {
-        Route::post('/requests/{request_number}/inspections', [InspectionController::class, 'storeForRequest']);
+        Route::post('/application/{id}/inspections', [InspectionController::class, 'storeForRequest']);
 
         Route::put('/inspections/{id}/basic-info',       [InspectionController::class, 'updateBasicInfo']);
         Route::put('/inspections/{id}/boundaries',       [InspectionController::class, 'updateBoundaries']);
@@ -125,14 +111,14 @@ Route::middleware(['auth:sanctum', 'system'])->prefix('sibi')->group(function ()
         Route::delete('/inspections/{id}', [InspectionController::class, 'destroy']);
     });
 
-    // ---- DOCUMENT (Documentación) ----
+    // ---- DOCUMENT---
     Route::middleware('module:document.view')->group(function () {
-        Route::get('/requests/{request_number}/documents', [DocumentController::class, 'indexByRequest']);
+        Route::get('/application/{id}/documents', [DocumentController::class, 'indexByRequest']);
         Route::get('/documents/{id}', [DocumentController::class, 'show']);
     });
     Route::middleware('module:document.edit')->group(function () {
-        Route::post('/requests/{request_number}/documents', [DocumentController::class, 'storeForRequest']);
+        Route::post('/application/{id}/documents', [DocumentController::class, 'storeForRequest']);
         Route::delete('/documents/{id}', [DocumentController::class, 'destroy']);
     });
 
-}); // ← cierre del 
+}); 

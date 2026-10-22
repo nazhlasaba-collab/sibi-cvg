@@ -16,6 +16,6 @@ class Adjudication extends Model
 
     public function requests()
     {
-        return $this->hasMany(Request::class, 'adjudication_id');
+        return $this->hasMany(Application::class, 'adjudication_id');
     }
 }

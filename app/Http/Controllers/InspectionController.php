@@ -18,7 +18,7 @@ use App\Models\LandData;
 use App\Models\Occupant;
 use App\Models\OperationalData;
 use App\Models\Person;
-use App\Models\Request as Solicitud;
+use App\Models\Application;
 use App\Models\RequestStatus;
 use Illuminate\Http\Request as HttpRequest;
 use Illuminate\Support\Facades\DB;
@@ -186,10 +186,10 @@ class InspectionController extends ApiController
      |  ENDPOINTS
      ============================================================ */
 
-    /** GET /sibi/requests/{request_number}/inspections */
+    /** GET /sibi/application/{id}/inspections */
     public function indexByRequest(string $requestNumber)
     {
-        $request = Solicitud::find($requestNumber);
+        $request = Application::find($requestNumber);
         if (! $request) return $this->returnOne('Solicitud no encontrada.', 404, null);
 
         $inspections = Inspection::with([
@@ -214,10 +214,10 @@ class InspectionController extends ApiController
             new InspectionResource($inspection));
     }
 
-    /** POST /sibi/requests/{request_number}/inspections */
+    /** POST /sibi/application/{id}/inspections */
     public function storeForRequest(StoreInspectionRequest $httpRequest, string $requestNumber)
     {
-        $request = Solicitud::find($requestNumber);
+        $request = Application::find($requestNumber);
         if (! $request) return $this->returnOne('Solicitud no encontrada.', 404, null);
 
         if (! $this->requestIsApproved($requestNumber)) {

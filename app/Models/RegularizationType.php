@@ -16,6 +16,6 @@ class RegularizationType extends Model
 
     public function requests()
     {
-        return $this->hasMany(Request::class, 'regularization_type_id');
+        return $this->hasMany(Application::class, 'regularization_type_id');
     }
 }

@@ -4,21 +4,21 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-class Request extends Model
+class Application extends Model
 {
     protected $connection = 'sibi';
-    protected $table = 'requests';
-    protected $primaryKey = 'request_number';
+    protected $table = 'application';
+    protected $primaryKey = 'id';
     public $incrementing = false;
     protected $keyType = 'string';
     public $timestamps = false;
 
     protected $fillable = [
-        'request_number',
+        'id',
         'ctu_id',
         'regularization_type_id',
         'adjudication_id',
-        'request_type_id',
+        'application_type_id',
         'notes',
         'date',
         'registration_start_date',
@@ -40,17 +40,9 @@ class Request extends Model
         'registration_end_date'   => 'date',
     ];
 
-    /* ============================================================
-     |  RELACIONES
-     ============================================================ */
-
-    /**
-     * ✅ Solicitante principal.
-     * La FK vive en `people.request_number` → hasOne
-     */
     public function person()
     {
-        return $this->hasOne(Person::class, 'request_number', 'request_number');
+        return $this->hasOne(Person::class, 'request_number', 'id');
     }
 
     public function state()
@@ -85,7 +77,7 @@ class Request extends Model
 
     public function requestType()
     {
-        return $this->belongsTo(RequestType::class, 'request_type_id');
+        return $this->belongsTo(RequestType::class, 'application_type_id');
     }
 
     public function regularizationType()
@@ -111,40 +103,30 @@ class Request extends Model
 
     public function statuses()
     {
-        return $this->hasMany(RequestStatus::class, 'request_number', 'request_number')
+        return $this->hasMany(RequestStatus::class, 'request_number', 'id')
                     ->orderByDesc('date')
                     ->orderByDesc('status_id');
     }
 
     public function currentStatus()
     {
-        return $this->hasOne(RequestStatus::class, 'request_number', 'request_number')
+        return $this->hasOne(RequestStatus::class, 'request_number', 'id')
                     ->orderByDesc('date')
                     ->orderByDesc('status_id');
     }
 
-    /**
-     * ✅ Adjudicatarios de la solicitud.
-     * `adjudicators.person_id` apunta a `people.person_id`.
-     */
+
     public function applicants()
     {
-        return $this->hasMany(Adjudicator::class, 'request_number', 'request_number');
+        return $this->hasMany(Adjudicator::class, 'application_id', 'id');
     }
 
-    /**
-     * ✅ Familiares de la solicitud.
-     * `families.person_id` apunta al familiar en `people`.
-     * `families.request_number` apunta aquí.
-     */
     public function familyMembers()
     {
-        return $this->hasMany(Family::class, 'request_number', 'request_number');
+        return $this->applicants()->where('is_principal', false);
     }
 
-    /* ============================================================
-     |  LÓGICA DE EXPEDIENTE
-     ============================================================ */
+    
 
     public function applicantPersonType(): string
     {
@@ -182,9 +164,6 @@ class Request extends Model
         return Requirement::whereIn('id', $missingIds)->get();
     }
 
-    /**
-     * ✅ Consulta la relación, no una columna inexistente
-     */
     public function hasApplicant(): bool
     {
         return $this->person()->exists();

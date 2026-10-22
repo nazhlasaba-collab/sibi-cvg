@@ -44,7 +44,7 @@ class Person extends Model
 
     public function request()
     {
-        return $this->belongsTo(Request::class, 'request_number', 'request_number');
+        return $this->belongsTo(Application::class, 'request_number', 'id');
     }
 
     public function legalEntity()
@@ -57,7 +57,8 @@ class Person extends Model
      */
     public function familyLinks()
     {
-        return $this->hasMany(Family::class, 'person_id', 'person_id');
+        return $this->hasMany(Adjudicator::class, 'person_id', 'person_id')
+            ->where('is_principal', false);
     }
 
     public function adjudications()

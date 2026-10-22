@@ -37,7 +37,7 @@ class Inspection extends Model
 
     public function request()
     {
-        return $this->belongsTo(Request::class, 'request_number', 'request_number');
+        return $this->belongsTo(Application::class, 'request_number', 'id');
     }
 
     public function cadastralCode()

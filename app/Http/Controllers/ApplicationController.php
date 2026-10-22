@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Request;
+use App\Models\Application;
 use App\Models\RequestStatus;
-use App\Models\SectorUd;      // 👈 reemplaza a Sector
+use App\Models\SectorUd;      
 use App\Models\State;
 use App\Models\Municipality;
 use App\Models\Parish;
@@ -12,21 +12,21 @@ use Illuminate\Http\Request as HttpRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
-class RequestController extends ApiController
+class ApplicationController extends ApiController
 {
     /**
-     * GET /api/sibi/requests
+     * GET /api/sibi/application
      */
     public function index(HttpRequest $httpRequest)
     {
-        $query = Request::query()
+        $query = Application::query()
             ->with(['person', 'requestType', 'adjudication', 'regularizationType']);
 
-        $query = $this->withSearch($query, ['request_number']);
+        $query = $this->withSearch($query, ['id']);
         $query = $this->withSort($query, 'date', self::DESC);
 
-        if ($httpRequest->filled('request_type_id')) {
-            $query->where('request_type_id', $httpRequest->request_type_id);
+        if ($httpRequest->filled('application_type_id')) {
+            $query->where('application_type_id', $httpRequest->application_type_id);
         }
         if ($httpRequest->filled('state_id')) {
             $query->where('state_id', $httpRequest->state_id);
@@ -46,7 +46,7 @@ class RequestController extends ApiController
     }
 
     /**
-     * POST /api/sibi/requests
+     * POST /api/sibi/application
      */
     public function store(HttpRequest $httpRequest)
     {
@@ -55,7 +55,7 @@ class RequestController extends ApiController
             'ctu_id'                 => 'nullable|integer|exists:sibi.ctus,id',
             'regularization_type_id' => 'required|string|max:25|exists:sibi.regularization_types,id',
             'adjudication_id'        => 'nullable|string|max:25|exists:sibi.adjudications,id',
-            'request_type_id'        => 'required|string|size:1|exists:sibi.request_types,id',
+            'application_type_id'    => 'required|string|size:1|exists:sibi.application_types,id',
             'notes'                  => 'nullable|string|max:2000',
             'state_id'               => 'required|integer|exists:sibi.states,id',
             'municipality_id'        => 'required|integer|exists:sibi.municipalities,id',
@@ -85,12 +85,12 @@ class RequestController extends ApiController
 
         try {
 
-            $kind = ($data['request_type_id'] ?? 'U') === 'R' ? 'rural' : 'urban';
-            $data['request_number'] = $this->generateRequestNumber($kind);
+            $kind = ($data['application_type_id'] ?? 'U') === 'R' ? 'rural' : 'urban';
+            $data['id'] = $this->generateRequestNumber($kind);
 
-            $request = Request::create($data);
+            $request = Application::create($data);
 
-            RequestStatus::record($request->request_number, 1, 'Solicitud recibida.');
+            RequestStatus::record($request->id, 1, 'Solicitud recibida.');
 
             DB::connection('sibi')->commit();
 
@@ -105,21 +105,21 @@ class RequestController extends ApiController
     }
 
     /**
-     * GET /api/sibi/requests/{request_number}
+     * GET /api/sibi/application/{id}
      */
     public function show(string $requestNumber)
     {
-        $request = Request::with([
+        $request = Application::with([
             'person.legalEntity',
             'ctu',
             'adjudication',
             'regularizationType',
             'requestType',
-            'sectorUd',                  // 👈 relación renombrada
+            'sectorUd',                  
             'neighborhood',
             'statuses.status',
             'applicants.person',
-            'familyMembers.familyPerson',
+            'applicants.relationship',
         ])->find($requestNumber);
 
         if (! $request) {
@@ -132,11 +132,11 @@ class RequestController extends ApiController
     }
 
     /**
-     * PUT /api/sibi/requests/{request_number}
+     * PUT /api/sibi/application/{id}
      */
     public function update(HttpRequest $httpRequest, string $requestNumber)
     {
-        $request = Request::find($requestNumber);
+        $request = Application::find($requestNumber);
 
         if (! $request) {
             return $this->returnOne('Solicitud no encontrada.', 404, null);
@@ -147,7 +147,7 @@ class RequestController extends ApiController
             'ctu_id'                 => 'nullable|integer|exists:sibi.ctus,id',
             'regularization_type_id' => 'sometimes|string|max:25|exists:sibi.regularization_types,id',
             'adjudication_id'        => 'nullable|string|max:25|exists:sibi.adjudications,id',
-            'request_type_id'        => 'sometimes|string|size:1|exists:sibi.request_types,id',
+            'application_type_id'    => 'sometimes|string|size:1|exists:sibi.application_types,id',
             'notes'                  => 'nullable|string|max:2000',
             'state_id'               => 'sometimes|integer|exists:sibi.states,id',
             'municipality_id'        => 'sometimes|integer|exists:sibi.municipalities,id',
@@ -166,7 +166,7 @@ class RequestController extends ApiController
 
         $data = array_merge($request->only([
             'date', 'ctu_id', 'regularization_type_id', 'adjudication_id',
-            'request_type_id', 'notes', 'state_id', 'municipality_id', 'parish_id',
+            'application_type_id', 'notes', 'state_id', 'municipality_id', 'parish_id',
             'sector_id', 'neighborhood_id', 'manzana', 'sector_text', 'parcela', 'urb_o_sector',
         ]), $validator->validated());
 
@@ -187,18 +187,11 @@ class RequestController extends ApiController
         return $this->returnOne('Solicitud actualizada correctamente.', 200, $fresh);
     }
 
-    /**
-     * Las solicitudes no se eliminan.
-     */
     public function destroy(string $requestNumber)
     {
         return $this->returnOne('Las solicitudes no pueden eliminarse.', 403, null);
     }
 
-    /**
-     * Genera el número de solicitud.
-     * Formato: {año}{prefijo}{consecutivo} → 2026SU0001
-     */
     protected function generateRequestNumber(string $type = 'urban'): string
     {
         $prefixes = [
@@ -208,27 +201,24 @@ class RequestController extends ApiController
 
         $year   = now()->format('Y');
         $suffix = $prefixes[$type] ?? 'SU';
-        $prefix = $year . $suffix;   // → "2026SU"
+        $prefix = $year . $suffix;  
 
-        $last = Request::where('request_number', 'like', "{$prefix}%")
-            ->orderByDesc('request_number')
+        $last = Application::where('id', 'like', "{$prefix}%")
+            ->orderByDesc('id')
             ->lockForUpdate()
             ->first();
 
         $consecutive = 1;
 
         if ($last) {
-            $num = (int) substr($last->request_number, strlen($prefix));
+            $num = (int) substr($last->id, strlen($prefix));
             $consecutive = $num + 1;
         }
 
         return $prefix . str_pad($consecutive, 4, '0', STR_PAD_LEFT);
     }
 
-    /**
-     * Completa y valida los datos de la solicitud
-     * usando el modelo real: SectorUd + relación ctus vía ctu_sectors.
-     */
+   
     protected function completeSolicitud(array $data)
     {
         $sectorUd = SectorUd::with('ctus')

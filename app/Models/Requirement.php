@@ -21,7 +21,7 @@ class Requirement extends Model
     public function requests()
     {
         return $this->belongsToMany(
-                Request::class,
+                Application::class,
                 'request_requirements',
                 'requirement_id',
                 'request_number'

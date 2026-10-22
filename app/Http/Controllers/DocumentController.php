@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Request;
+use App\Models\Application;
 use App\Models\Attachment;
 use Illuminate\Http\Request as HttpRequest;
 use Illuminate\Support\Facades\DB;
@@ -12,19 +12,19 @@ use Illuminate\Support\Facades\Validator;
 class DocumentController extends ApiController
 {
     /**
-     * GET /api/sibi/requests/{request_number}/documents
+     * GET /api/sibi/application/{id}/documents
      * Lista los documentos asociados a una solicitud.
      */
     public function indexByRequest(string $requestNumber)
     {
-        $request = Request::find($requestNumber);
+        $request = Application::find($requestNumber);
 
         if (! $request) {
             return $this->returnOne('Solicitud no encontrada.', 404, null);
         }
 
-        $documents = Attachment::where('attachmentable_type', Request::class)
-            ->where('attachmentable_id', $request->request_number)
+        $documents = Attachment::where('attachmentable_type', Application::class)
+            ->where('attachmentable_id', $request->id)
             ->orderByDesc('created_at')
             ->get();
 
@@ -47,12 +47,12 @@ class DocumentController extends ApiController
     }
 
     /**
-     * POST /api/sibi/requests/{request_number}/documents
+     * POST /api/sibi/application/{id}/documents
      * Sube un documento y lo asocia a la solicitud.
      */
     public function storeForRequest(HttpRequest $httpRequest, string $requestNumber)
     {
-        $request = Request::find($requestNumber);
+        $request = Application::find($requestNumber);
 
         if (! $request) {
             return $this->returnOne('Debe registrar la solicitud antes de subir documentos.', 400, null);
@@ -84,13 +84,13 @@ class DocumentController extends ApiController
                 'file_name'          => $file->hashName(),
                 'file_extension'     => $file->getClientOriginalExtension(),
                 'real_name'          => $httpRequest->real_name ?? $file->getClientOriginalName(),
-                'attachmentable_id'  => $request->request_number,
-                'attachmentable_type'=> Request::class,
+                'attachmentable_id'  => $request->id,
+                'attachmentable_type'=> Application::class,
             ]);
 
             // Registrar estado
             $request->requestStatuses()->create([
-                'request_number' => $request->request_number,
+                'request_number' => $request->id,
                 'status_id'      => 3, // "Documento cargado"
                 'date'           => now(),
                 'observation'    => 'Documento cargado: ' . $attachment->real_name,

@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\PersonalAccessToken;
-use App\Models\Request as RequestModel;
+use App\Models\Application;
 use App\Models\RequestStatus;
 use App\Models\Requirement;
 use App\Models\Status;
@@ -43,13 +43,13 @@ class ExpedientController extends Controller
     }
 
     /**
-     * POST /api/sibi/expedients/{requestNumber}
+     * POST /api/sibi/expedients/{id}
      * Crea el expediente. Solo guarda los requisitos marcados,
      * con el usuario que los consignó, y reevalúa el estatus.
      */
     public function store(HttpRequest $http, string $requestNumber): JsonResponse
     {
-        $request = RequestModel::findOrFail($requestNumber);
+        $request = Application::findOrFail($requestNumber);
 
         if (!$request->hasApplicant()) {
             return response()->json([
@@ -66,7 +66,7 @@ class ExpedientController extends Controller
 
         return response()->json([
             'message'        => 'Expediente creado correctamente.',
-            'request_number' => $request->request_number,
+            'request_number' => $request->id,
             'status'         => $request->currentStatus?->status?->name,
             'can_approve'    => $request->hasAllMandatoryRequirements(),
             'missing'        => $request->missingMandatoryRequirements()->map(fn ($r) => [
@@ -79,13 +79,13 @@ class ExpedientController extends Controller
     }
 
     /**
-     * PUT /api/sibi/expedients/{requestNumber}/requirements
+     * PUT /api/sibi/expedients/{id}/requirements
      * Actualiza los requisitos marcados/desmarcados.
      * Crea los que falten en el pivote y reevalúa el estatus.
      */
     public function updateRequirements(HttpRequest $http, string $requestNumber): JsonResponse
     {
-        $request = RequestModel::findOrFail($requestNumber);
+        $request = Application::findOrFail($requestNumber);
 
         $this->syncMarkedRequirements($request, $http->input('requirements', []), $this->markerUserId($http));
 
@@ -100,7 +100,7 @@ class ExpedientController extends Controller
 
         return response()->json([
             'message'        => 'Requisitos actualizados.',
-            'request_number' => $request->request_number,
+            'request_number' => $request->id,
             'status_before'  => $before,
             'status'         => $after,
             'status_changed' => $before !== $after,
@@ -116,14 +116,14 @@ class ExpedientController extends Controller
     }
 
     /**
-     * GET /api/sibi/expedients/{requestNumber}/missing
+     * GET /api/sibi/expedients/{id}/missing
      */
     public function missing(string $requestNumber): JsonResponse
     {
-        $request = RequestModel::findOrFail($requestNumber);
+        $request = Application::findOrFail($requestNumber);
 
         return response()->json([
-            'request_number' => $request->request_number,
+            'request_number' => $request->id,
             'can_approve'    => $request->hasAllMandatoryRequirements(),
             'missing'        => $request->missingMandatoryRequirements()->map(fn ($r) => [
                 'id'          => $r->id,
@@ -134,19 +134,19 @@ class ExpedientController extends Controller
     }
 
     /**
-     * GET /api/sibi/expedients/{requestNumber}/status
+     * GET /api/sibi/expedients/{id}/status
      * Devuelve el estatus actual y los requisitos faltantes.
      */
     public function status(string $requestNumber): JsonResponse
     {
-        $request = RequestModel::with(['requirements', 'currentStatus.status'])
+        $request = Application::with(['requirements', 'currentStatus.status'])
             ->findOrFail($requestNumber);
 
         $currentId   = $request->currentStatus?->status_id;
         $currentName = $request->currentStatus?->status?->name ?? 'Sin estatus';
 
         return response()->json([
-            'request_number' => $request->request_number,
+            'request_number' => $request->id,
             'status_id'      => $currentId,
             'status'         => $currentName,
             'is_received'    => $currentId === Status::RECEIVED,
@@ -161,12 +161,12 @@ class ExpedientController extends Controller
     }
 
     /**
-     * GET /api/sibi/expedients/{requestNumber}/debug
+     * GET /api/sibi/expedients/{id}/debug
      * Endpoint temporal para ver por qué no se aprueba.
      */
     public function debug(string $requestNumber): JsonResponse
     {
-        $request = RequestModel::findOrFail($requestNumber);
+        $request = Application::findOrFail($requestNumber);
         $request->load('requirements');
 
         $mandatory = $request->mandatoryRequirementIds();
@@ -188,12 +188,12 @@ class ExpedientController extends Controller
     }
 
     /**
-     * POST /api/sibi/expedients/{requestNumber}/approve
+     * POST /api/sibi/expedients/{id}/approve
      * Fuerza la aprobación (solo si cumple los obligatorios).
      */
     public function approve(string $requestNumber): JsonResponse
     {
-        $request = RequestModel::with('requirements')->findOrFail($requestNumber);
+        $request = Application::with('requirements')->findOrFail($requestNumber);
 
         if (!$request->hasAllMandatoryRequirements()) {
             return response()->json([
@@ -210,7 +210,7 @@ class ExpedientController extends Controller
 
         return response()->json([
             'message'        => 'Solicitud aprobada correctamente.',
-            'request_number' => $request->request_number,
+            'request_number' => $request->id,
             'status'         => Status::approved()->name,
         ]);
     }
@@ -225,7 +225,7 @@ class ExpedientController extends Controller
      * Si no, la deja en "Solicitud Recibida".
      * NO toca estatus posteriores (3..13).
      */
-    protected function evaluateStatus(RequestModel $request): void
+    protected function evaluateStatus(Application $request): void
     {
         $request->load('requirements');
 
@@ -253,12 +253,12 @@ class ExpedientController extends Controller
 
         // No cumple → volver a "Solicitud Recibida" y retirar la aprobación
         if ($currentId !== Status::RECEIVED) {
-            RequestStatus::where('request_number', $request->request_number)
+            RequestStatus::where('request_number', $request->id)
                 ->where('status_id', Status::APPROVED)
                 ->delete();
 
             RequestStatus::record(
-                $request->request_number,
+                $request->id,
                 Status::RECEIVED,
                 'Solicitud en revisión de requisitos.'
             );
@@ -268,7 +268,7 @@ class ExpedientController extends Controller
     /**
      * Aprueba la solicitud registrando el cambio de estatus.
      */
-    protected function approveRequest(RequestModel $request): void
+    protected function approveRequest(Application $request): void
     {
         $approved = Status::approved();
 
@@ -278,7 +278,7 @@ class ExpedientController extends Controller
 
         DB::connection('sibi')->transaction(function () use ($request) {
             RequestStatus::record(
-                $request->request_number,
+                $request->id,
                 Status::APPROVED,
                 'Solicitud aprobada tras verificación de requisitos indispensables.'
             );
@@ -303,7 +303,7 @@ class ExpedientController extends Controller
         return SystemUser::find($tokenData->tokenable_id)?->user_id;
     }
 
-    protected function syncMarkedRequirements(RequestModel $request, array $input, ?int $userId): void
+    protected function syncMarkedRequirements(Application $request, array $input, ?int $userId): void
     {
         $existing = $request->requirements()->get()->keyBy('id');
         $attach = [];
@@ -338,7 +338,7 @@ class ExpedientController extends Controller
         }
     }
 
-    protected function markedRequirements(RequestModel $request)
+    protected function markedRequirements(Application $request)
     {
         return $request->requirements()->orderBy('requirements.id')->get()->each(function ($requirement) {
             $requirement->pivot->checked = true;

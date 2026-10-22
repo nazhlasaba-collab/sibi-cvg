@@ -10,15 +10,29 @@ class Adjudicator extends Model
     protected $table      = 'adjudicators';
     public    $timestamps = false;
 
-    protected $fillable = ['request_number', 'person_id'];
+    protected $fillable = [
+        'application_id',
+        'person_id',
+        'relationship_id',
+        'is_principal',
+    ];
 
-    public function request()
+    protected $casts = [
+        'is_principal' => 'boolean',
+    ];
+
+    public function application()
     {
-        return $this->belongsTo(Request::class, 'request_number', 'request_number');
+        return $this->belongsTo(Application::class, 'application_id', 'id');
     }
 
     public function person()
     {
         return $this->belongsTo(Person::class, 'person_id', 'person_id');
+    }
+
+    public function relationship()
+    {
+        return $this->belongsTo(Relationship::class, 'relationship_id');
     }
 }
