@@ -11,7 +11,7 @@ class Municipality extends Model
 {
     use HasFactory;
 
-    protected $connection = 'sibi';
+    protected $connection = 'ambiente';
 
     protected $table = 'municipalities';
 

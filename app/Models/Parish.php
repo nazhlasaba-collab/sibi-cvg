@@ -10,7 +10,7 @@ class Parish extends Model
 {
     use HasFactory;
 
-    protected $connection = 'sibi';
+    protected $connection = 'ambiente';
 
     protected $table = 'parishes';
 

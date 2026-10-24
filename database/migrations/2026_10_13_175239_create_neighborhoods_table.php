@@ -18,15 +18,11 @@ return new class extends Migration
         Schema::connection('sibi')->create($this->table, function (Blueprint $table) {
             $table->string('code', 3);
             $table->string('name', 50);
-            $table->integer('sector_ud_id');
+            $table->unsignedBigInteger('sector_ud_id');
             $table->increments('id');
 
             $table->primary('id');
-
-            $table->foreign('sector_ud_id', 'neighborhoods_sector_ud_id_foreign')
-                  ->references('id')->on('sector_uds')
-                  ->cascadeOnUpdate()
-                  ->cascadeOnDelete();
+            $table->index('sector_ud_id');
         });
 
         DB::connection('sibi')->statement("COMMENT ON TABLE neighborhoods IS 'store neighborhood codes'");

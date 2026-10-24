@@ -22,7 +22,7 @@ class UpdateInspectionBasicInfoRequest extends FormRequest
             'cadastral_code.sbp'                => 'nullable|string|max:3',
             'cadastral_code.niv'                => 'nullable|string|max:3',
             'cadastral_code.und'                => 'nullable|string|max:3',
-            'cadastral_code.sector_id'          => 'required|integer|exists:sibi.sector_uds,id',
+            'cadastral_code.sector_id'          => 'required|integer|exists:ambiente.sectors,id',
             'cadastral_code.neighborhood_id'    => 'nullable|integer|exists:sibi.neighborhoods,id',
         ];
     }

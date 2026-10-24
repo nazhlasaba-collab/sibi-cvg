@@ -39,10 +39,6 @@ return new class extends Migration
                 ->references('id')->on('inspections')
                 ->onDelete('set null');
 
-            $table->foreign('sector_id')
-                ->references('id')->on('sector_uds')
-                ->onDelete('set null');
-
             $table->foreign('neighborhood_id')
                 ->references('id')->on('neighborhoods')
                 ->onDelete('set null');

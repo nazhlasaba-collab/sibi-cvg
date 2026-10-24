@@ -15,14 +15,10 @@ return new class extends Migration
         }
 
         Schema::connection('sibi')->create($this->table, function (Blueprint $table) {
-            $table->integer('id_ud');
+            $table->unsignedBigInteger('id_ud');
             $table->unsignedBigInteger('id_ctu');
 
             $table->primary(['id_ud', 'id_ctu']);
-
-            $table->foreign('id_ud')
-                  ->references('id')->on('sector_uds')
-                  ->cascadeOnDelete();
 
             $table->foreign('id_ctu')
                   ->references('id')->on('ctus')

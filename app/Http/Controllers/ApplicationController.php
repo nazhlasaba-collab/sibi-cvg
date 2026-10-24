@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Application;
+use App\Models\Ctu;
 use App\Models\RequestStatus;
 use App\Models\SectorUd;      
 use App\Models\State;
@@ -57,10 +58,10 @@ class ApplicationController extends ApiController
             'adjudication_id'        => 'nullable|string|max:25|exists:sibi.adjudications,id',
             'application_type_id'    => 'required|string|size:1|exists:sibi.application_types,id',
             'notes'                  => 'nullable|string|max:2000',
-            'state_id'               => 'required|integer|exists:sibi.states,id',
-            'municipality_id'        => 'required|integer|exists:sibi.municipalities,id',
-            'parish_id'              => 'required|integer|exists:sibi.parishes,id',
-            'sector_id'              => 'required|integer|exists:sibi.sector_uds,id',
+            'state_id'               => 'required|integer|exists:ambiente.states,id',
+            'municipality_id'        => 'required|integer|exists:ambiente.municipalities,id',
+            'parish_id'              => 'required|integer|exists:ambiente.parishes,id',
+            'sector_id'              => 'required|integer|exists:ambiente.sectors,id',
             'neighborhood_id'        => 'nullable|integer|exists:sibi.neighborhoods,id',
             'manzana'                => 'required|string|max:50',
             'sector_text'            => 'nullable|string|max:100',
@@ -149,10 +150,10 @@ class ApplicationController extends ApiController
             'adjudication_id'        => 'nullable|string|max:25|exists:sibi.adjudications,id',
             'application_type_id'    => 'sometimes|string|size:1|exists:sibi.application_types,id',
             'notes'                  => 'nullable|string|max:2000',
-            'state_id'               => 'sometimes|integer|exists:sibi.states,id',
-            'municipality_id'        => 'sometimes|integer|exists:sibi.municipalities,id',
-            'parish_id'              => 'sometimes|integer|exists:sibi.parishes,id',
-            'sector_id'              => 'sometimes|integer|exists:sibi.sector_uds,id',
+            'state_id'               => 'sometimes|integer|exists:ambiente.states,id',
+            'municipality_id'        => 'sometimes|integer|exists:ambiente.municipalities,id',
+            'parish_id'              => 'sometimes|integer|exists:ambiente.parishes,id',
+            'sector_id'              => 'sometimes|integer|exists:ambiente.sectors,id',
             'neighborhood_id'        => 'nullable|integer|exists:sibi.neighborhoods,id',
             'manzana'                => 'sometimes|string|max:50',
             'sector_text'            => 'nullable|string|max:100',
@@ -221,8 +222,7 @@ class ApplicationController extends ApiController
    
     protected function completeSolicitud(array $data)
     {
-        $sectorUd = SectorUd::with('ctus')
-            ->where('id', $data['sector_id'] ?? null)
+        $sectorUd = SectorUd::where('id', $data['sector_id'] ?? null)
             ->where('parish_id', $data['parish_id'] ?? null)
             ->first();
 
@@ -230,7 +230,10 @@ class ApplicationController extends ApiController
             return $this->returnOne('El sector/UD no pertenece a la parroquia seleccionada.', 422, null);
         }
 
-        $ctuIds = $sectorUd->ctus->pluck('id');
+        $ctuIds = Ctu::whereIn(
+            'id',
+            DB::connection('sibi')->table('ctu_sectors')->where('sector_id', $sectorUd->id)->pluck('ctu_id')
+        )->pluck('id');
         if ($ctuIds->isEmpty()) {
             return $this->returnOne('El sector/UD no tiene un CTU asociado. No se puede completar la solicitud.', 422, null);
         }
