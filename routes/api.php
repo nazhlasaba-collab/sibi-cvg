@@ -14,33 +14,27 @@ use App\Http\Controllers\GeoController;
 // ============================
 //  Auth
 // ============================
+
 Route::post('/sign_in', [AuthController::class, 'login']);
 
 Route::middleware(['auth:sanctum', 'system'])->group(function () {
+
     Route::get('/is_authenticated', [AuthController::class, 'is_authenticated']);
     Route::post('/sign_out', [AuthController::class, 'logout']);
-});
 
-Route::middleware(['auth:sanctum', 'system', 'role:admin'])->group(function () {
-    Route::post('/users', [UserController::class, 'store']);
-});
+    Route::middleware(['role:admin'])->group(function () {
+        Route::post('/users', [UserController::class, 'store']);
+    });
 
-// ============================
-//  Geography
-// ============================
-Route::middleware(['auth:sanctum', 'system'])->prefix('geo')->group(function () {
-    Route::get('/states', [GeoController::class, 'states']);
-    Route::get('/municipalities/{state}', [GeoController::class, 'municipalities']);
-    Route::get('/parishes/{municipality}', [GeoController::class, 'parishes']);
-    Route::get('/sectors/{parish}', [GeoController::class, 'sectors']);
-    Route::get('/sectors/{sector}/ctus', [GeoController::class, 'ctusBySector']);
-    Route::get('/neighborhoods', [GeoController::class, 'neighborhoods']);
-});
-
-// ============================
-//  SIBI
-// ============================
-Route::middleware(['auth:sanctum', 'system'])->group(function () {
+    // ---- GEOGRAPHY ----
+    Route::prefix('geo')->group(function () {
+        Route::get('/states', [GeoController::class, 'states']);
+        Route::get('/municipalities/{state}', [GeoController::class, 'municipalities']);
+        Route::get('/parishes/{municipality}', [GeoController::class, 'parishes']);
+        Route::get('/sectors/{parish}', [GeoController::class, 'sectors']);
+        Route::get('/sectors/{sector}/ctus', [GeoController::class, 'ctusBySector']);
+        Route::get('/neighborhoods', [GeoController::class, 'neighborhoods']);
+    });
 
     // ---- APPLICATION----
     Route::middleware('module:request.view')->group(function () {
@@ -67,7 +61,6 @@ Route::middleware(['auth:sanctum', 'system'])->group(function () {
 
     // ---- ADJUDICATOR  ----
     Route::middleware('module:person.view')->group(function () {
-        
         Route::get('/application/{id}/adjudicators', [AdjudicatorController::class, 'index']);
     });
     Route::middleware('module:person.edit')->group(function () {
@@ -77,7 +70,6 @@ Route::middleware(['auth:sanctum', 'system'])->group(function () {
     });
 
     // ---- RECORD ----
-    
     Route::middleware('module:record.view')->group(function () {
         Route::get('/requirements', [ExpedientController::class, 'indexRequirements']);
         Route::get('/expedients/{id}/missing', [ExpedientController::class, 'missing']);
@@ -90,7 +82,7 @@ Route::middleware(['auth:sanctum', 'system'])->group(function () {
         Route::post('/expedients/{id}/approve', [ExpedientController::class, 'approve']);
     });
 
-   
+    // ---- INSPECTION ----
     Route::middleware('module:inspection.view')->group(function () {
         Route::get('/application/{id}/inspections', [InspectionController::class, 'indexByRequest']);
         Route::get('/inspections/{id}',                      [InspectionController::class, 'show']);
