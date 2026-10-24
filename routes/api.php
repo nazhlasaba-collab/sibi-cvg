@@ -40,7 +40,7 @@ Route::middleware(['auth:sanctum', 'system'])->prefix('geo')->group(function () 
 // ============================
 //  SIBI
 // ============================
-Route::middleware(['auth:sanctum', 'system'])->prefix('sibi')->group(function () {
+Route::middleware(['auth:sanctum', 'system'])->group(function () {
 
     // ---- APPLICATION----
     Route::middleware('module:request.view')->group(function () {

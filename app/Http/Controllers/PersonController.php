@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Person;
 use App\Models\LegalEntity;
 use App\Models\Application;
-use App\Models\RequestStatus;
+use App\Models\ApplicationStatus;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request as HttpRequest;
 use Illuminate\Support\Facades\DB;
@@ -195,16 +195,16 @@ class PersonController extends ApiController
             }
 
             $observation = 'Solicitante registrado: ' . $person->person_id;
-            $alreadyAdvanced = RequestStatus::where('request_number', $request->id)
+            $alreadyAdvanced = ApplicationStatus::where('application_id', $request->id)
                 ->where('status_id', '>', 1)
                 ->exists();
 
             if ($alreadyAdvanced) {
-                RequestStatus::where('request_number', $request->id)
+                ApplicationStatus::where('application_id', $request->id)
                     ->where('status_id', 1)
                     ->update(['observation' => $observation]);
             } else {
-                RequestStatus::record($request->id, 1, $observation);
+                ApplicationStatus::record($request->id, 1, $observation);
             }
 
             DB::connection('sibi')->commit();

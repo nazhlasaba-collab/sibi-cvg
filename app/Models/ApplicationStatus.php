@@ -4,15 +4,15 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-class RequestStatus extends Model
+class ApplicationStatus extends Model
 {
     protected $connection = 'sibi';
-    protected $table = 'request_statuses';
+    protected $table = 'application_statuses';
     public $incrementing = false;
     public $timestamps = false;
 
     protected $fillable = [
-        'request_number',
+        'application_id',
         'status_id',
         'date',
         'observation',
@@ -22,9 +22,9 @@ class RequestStatus extends Model
         'date' => 'date',
     ];
 
-    public function request()
+    public function application()
     {
-        return $this->belongsTo(Application::class, 'request_number', 'id');
+        return $this->belongsTo(Application::class, 'application_id', 'id');
     }
 
     public function status()
@@ -32,11 +32,11 @@ class RequestStatus extends Model
         return $this->belongsTo(Status::class, 'status_id');
     }
 
-    public static function record(string $requestNumber, int $statusId, string $observation): void
+    public static function record(string $applicationId, int $statusId, string $observation): void
     {
         static::query()->updateOrInsert(
             [
-                'request_number' => $requestNumber,
+                'application_id' => $applicationId,
                 'status_id' => $statusId,
             ],
             [

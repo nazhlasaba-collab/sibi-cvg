@@ -4,7 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Application;
 use App\Models\Ctu;
-use App\Models\RequestStatus;
+use App\Models\Adjudication;
+use App\Models\ApplicationStatus;
+use App\Models\ApplicationType;
+use App\Models\RegularizationType;
 use App\Models\SectorUd;      
 use App\Models\State;
 use App\Models\Municipality;
@@ -21,7 +24,7 @@ class ApplicationController extends ApiController
     public function index(HttpRequest $httpRequest)
     {
         $query = Application::query()
-            ->with(['person', 'requestType', 'adjudication', 'regularizationType']);
+            ->with(['person', 'applicationType', 'adjudication', 'regularizationType']);
 
         $query = $this->withSearch($query, ['id']);
         $query = $this->withSort($query, 'date', self::DESC);
@@ -54,9 +57,9 @@ class ApplicationController extends ApiController
         $validator = Validator::make($httpRequest->all(), [
             'date'                   => 'required|date',
             'ctu_id'                 => 'nullable|integer|exists:sibi.ctus,id',
-            'regularization_type_id' => 'required|string|max:25|exists:sibi.regularization_types,id',
-            'adjudication_id'        => 'nullable|string|max:25|exists:sibi.adjudications,id',
-            'application_type_id'    => 'required|string|size:1|exists:sibi.application_types,id',
+            'regularization_type_id' => 'required|integer|exists:sibi.regularization_types,id',
+            'adjudication_id'        => 'nullable|integer|exists:sibi.adjudications,id',
+            'application_type_id'    => 'required|integer|exists:sibi.application_types,id',
             'notes'                  => 'nullable|string|max:2000',
             'state_id'               => 'required|integer|exists:ambiente.states,id',
             'municipality_id'        => 'required|integer|exists:ambiente.municipalities,id',
@@ -86,12 +89,14 @@ class ApplicationController extends ApiController
 
         try {
 
-            $kind = ($data['application_type_id'] ?? 'U') === 'R' ? 'rural' : 'urban';
+            $kind = (int) ($data['application_type_id'] ?? ApplicationType::URBAN) === ApplicationType::RURAL
+                ? 'rural'
+                : 'urban';
             $data['id'] = $this->generateRequestNumber($kind);
 
             $request = Application::create($data);
 
-            RequestStatus::record($request->id, 1, 'Solicitud recibida.');
+            ApplicationStatus::record($request->id, 1, 'Solicitud recibida.');
 
             DB::connection('sibi')->commit();
 
@@ -115,7 +120,7 @@ class ApplicationController extends ApiController
             'ctu',
             'adjudication',
             'regularizationType',
-            'requestType',
+            'applicationType',
             'sectorUd',                  
             'neighborhood',
             'statuses.status',
@@ -146,9 +151,9 @@ class ApplicationController extends ApiController
         $validator = Validator::make($httpRequest->all(), [
             'date'                   => 'sometimes|date',
             'ctu_id'                 => 'nullable|integer|exists:sibi.ctus,id',
-            'regularization_type_id' => 'sometimes|string|max:25|exists:sibi.regularization_types,id',
-            'adjudication_id'        => 'nullable|string|max:25|exists:sibi.adjudications,id',
-            'application_type_id'    => 'sometimes|string|size:1|exists:sibi.application_types,id',
+            'regularization_type_id' => 'sometimes|integer|exists:sibi.regularization_types,id',
+            'adjudication_id'        => 'nullable|integer|exists:sibi.adjudications,id',
+            'application_type_id'    => 'sometimes|integer|exists:sibi.application_types,id',
             'notes'                  => 'nullable|string|max:2000',
             'state_id'               => 'sometimes|integer|exists:ambiente.states,id',
             'municipality_id'        => 'sometimes|integer|exists:ambiente.municipalities,id',
@@ -247,9 +252,12 @@ class ApplicationController extends ApiController
             return $this->returnOne('El CTU no corresponde al sector/UD seleccionado.', 422, null);
         }
 
-        if (($data['regularization_type_id'] ?? null) === 'RESIDENCIAL') {
-            $data['adjudication_id'] = 'NO APLICA';
-        } elseif (empty($data['adjudication_id']) || $data['adjudication_id'] === 'NO APLICA') {
+        if ((int) ($data['regularization_type_id'] ?? 0) === RegularizationType::RESIDENCIAL) {
+            $data['adjudication_id'] = Adjudication::NO_APLICA;
+        } elseif (
+            empty($data['adjudication_id'])
+            || (int) $data['adjudication_id'] === Adjudication::NO_APLICA
+        ) {
             return $this->returnOne('Debe indicar la forma de adjudicación.', 422, null);
         }
 

@@ -9,19 +9,18 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (!Schema::connection('sibi')->hasTable('adjudications')) {
+        if (! Schema::connection('sibi')->hasTable('adjudications')) {
             Schema::connection('sibi')->create('adjudications', function (Blueprint $table) {
-                // PK string: forma de adjudicación (viene de solicitud.forma_adjudica)
-                $table->string('id', 25)->primary();
+                $table->smallIncrements('id');
                 $table->string('name', 70)->nullable();
             });
         }
 
         DB::connection('sibi')->table('adjudications')->upsert(
             [
-                ['id' => 'VENTA COMUN',    'name' => 'Venta Común'],
-                ['id' => 'VENTA A CONTADO','name' => 'Venta a Contado'],
-                ['id' => 'NO APLICA',      'name' => 'No Aplica'],
+                ['id' => 1, 'name' => 'Venta Común'],
+                ['id' => 2, 'name' => 'Venta a Contado'],
+                ['id' => 3, 'name' => 'No Aplica'],
             ],
             ['id'],
             ['name']

@@ -54,8 +54,8 @@ class Status extends Model
      |  RELACIONES
      ============================================================ */
 
-    public function requestStatuses()
+    public function applicationStatuses()
     {
-        return $this->hasMany(RequestStatus::class, 'status_id');
+        return $this->hasMany(ApplicationStatus::class, 'status_id');
     }
 }

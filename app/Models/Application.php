@@ -75,9 +75,9 @@ class Application extends Model
         return $this->belongsTo(Ctu::class, 'ctu_id');
     }
 
-    public function requestType()
+    public function applicationType()
     {
-        return $this->belongsTo(RequestType::class, 'application_type_id');
+        return $this->belongsTo(ApplicationType::class, 'application_type_id');
     }
 
     public function regularizationType()
@@ -103,14 +103,14 @@ class Application extends Model
 
     public function statuses()
     {
-        return $this->hasMany(RequestStatus::class, 'request_number', 'id')
+        return $this->hasMany(ApplicationStatus::class, 'application_id', 'id')
                     ->orderByDesc('date')
                     ->orderByDesc('status_id');
     }
 
     public function currentStatus()
     {
-        return $this->hasOne(RequestStatus::class, 'request_number', 'id')
+        return $this->hasOne(ApplicationStatus::class, 'application_id', 'id')
                     ->orderByDesc('date')
                     ->orderByDesc('status_id');
     }

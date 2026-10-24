@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Application;
+use App\Models\ApplicationStatus;
 use App\Models\Attachment;
 use Illuminate\Http\Request as HttpRequest;
 use Illuminate\Support\Facades\DB;
@@ -89,12 +90,11 @@ class DocumentController extends ApiController
             ]);
 
             // Registrar estado
-            $request->requestStatuses()->create([
-                'request_number' => $request->id,
-                'status_id'      => 3, // "Documento cargado"
-                'date'           => now(),
-                'observation'    => 'Documento cargado: ' . $attachment->real_name,
-            ]);
+            ApplicationStatus::record(
+                $request->id,
+                3,
+                'Documento cargado: ' . $attachment->real_name
+            );
 
             DB::connection('sibi')->commit();
 

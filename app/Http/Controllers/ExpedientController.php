@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\PersonalAccessToken;
 use App\Models\Application;
-use App\Models\RequestStatus;
+use App\Models\ApplicationStatus;
 use App\Models\Requirement;
 use App\Models\Status;
 use App\Models\SystemUser;
@@ -253,11 +253,11 @@ class ExpedientController extends Controller
 
         // No cumple → volver a "Solicitud Recibida" y retirar la aprobación
         if ($currentId !== Status::RECEIVED) {
-            RequestStatus::where('request_number', $request->id)
+            ApplicationStatus::where('application_id', $request->id)
                 ->where('status_id', Status::APPROVED)
                 ->delete();
 
-            RequestStatus::record(
+            ApplicationStatus::record(
                 $request->id,
                 Status::RECEIVED,
                 'Solicitud en revisión de requisitos.'
@@ -277,7 +277,7 @@ class ExpedientController extends Controller
         }
 
         DB::connection('sibi')->transaction(function () use ($request) {
-            RequestStatus::record(
+            ApplicationStatus::record(
                 $request->id,
                 Status::APPROVED,
                 'Solicitud aprobada tras verificación de requisitos indispensables.'

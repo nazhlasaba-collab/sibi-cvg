@@ -17,9 +17,9 @@ return new class extends Migration
                 $table->unsignedInteger('ctu_id')->nullable();
 
                 // FK to catálogos con PK string
-                $table->string('regularization_type_id', 25)->nullable();
-                $table->string('adjudication_id', 25)->nullable();
-                $table->string('request_type_id', 1)->nullable();
+                $table->unsignedSmallInteger('regularization_type_id')->nullable();
+                $table->unsignedSmallInteger('adjudication_id')->nullable();
+                $table->unsignedSmallInteger('request_type_id')->nullable();
 
                 // Request data
                 $table->text('notes')->nullable();
@@ -55,7 +55,7 @@ return new class extends Migration
                       ->onDelete('set null');
 
                 $table->foreign('request_type_id')
-                      ->references('id')->on('request_types')
+                      ->references('id')->on('application_types')
                       ->onUpdate('cascade')
                       ->onDelete('set null');
 

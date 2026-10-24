@@ -8,33 +8,27 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (!Schema::hasTable('request_statuses')) {
-            Schema::create('request_statuses', function (Blueprint $table) {
-                // ========== PRIMARY KEY (composite) ==========
-                // request_number como string(20) para coincidir con requests.request_number
-                $table->string('request_number', 20);
+        if (! Schema::connection('sibi')->hasTable('application_statuses')) {
+            Schema::connection('sibi')->create('application_statuses', function (Blueprint $table) {
+                $table->string('application_id', 20);
                 $table->unsignedInteger('status_id');
 
-                // ========== DATA ==========
                 $table->date('date')->nullable();
                 $table->string('observation', 255)->nullable();
 
-                // ========== PRIMARY KEY (composite) ==========
-                $table->primary(['request_number', 'status_id']);
+                $table->primary(['application_id', 'status_id']);
 
-                // ========== FOREIGN KEYS ==========
-                $table->foreign('request_number')
+                $table->foreign('application_id')
                       ->references('request_number')->on('requests')
-                      ->onUpdate('cascade')
-                      ->onDelete('cascade');
+                      ->cascadeOnUpdate()
+                      ->cascadeOnDelete();
 
                 $table->foreign('status_id')
                       ->references('id')->on('statuses')
-                      ->onUpdate('cascade')
-                      ->onDelete('cascade');
+                      ->cascadeOnUpdate()
+                      ->cascadeOnDelete();
 
-                // ========== INDEXES ==========
-                $table->index('request_number');
+                $table->index('application_id');
                 $table->index('status_id');
             });
         }
@@ -42,6 +36,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('request_statuses');
+        Schema::connection('sibi')->dropIfExists('application_statuses');
     }
 };

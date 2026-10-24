@@ -19,7 +19,7 @@ use App\Models\Occupant;
 use App\Models\OperationalData;
 use App\Models\Person;
 use App\Models\Application;
-use App\Models\RequestStatus;
+use App\Models\ApplicationStatus;
 use Illuminate\Http\Request as HttpRequest;
 use Illuminate\Support\Facades\DB;
 
@@ -42,7 +42,7 @@ class InspectionController extends ApiController
 
     protected function requestIsApproved(string $requestNumber): bool
     {
-        return RequestStatus::where('request_number', $requestNumber)
+        return ApplicationStatus::where('application_id', $requestNumber)
             ->where('status_id', 2)->exists();
     }
 
@@ -247,7 +247,7 @@ class InspectionController extends ApiController
                 'user_id'         => $data['user_id'] ?? auth()->id(),
             ]);
 
-            RequestStatus::record($requestNumber, 3, 'Inspección iniciada.');
+            ApplicationStatus::record($requestNumber, 3, 'Inspección iniciada.');
 
             DB::connection('sibi')->commit();
 
@@ -435,7 +435,7 @@ class InspectionController extends ApiController
             $inspection->end_date = $inspection->end_date ?? now()->toDateString();
             $inspection->save();
 
-            RequestStatus::record($inspection->request_number, 4, 'Inspección culminada.');
+            ApplicationStatus::record($inspection->request_number, 4, 'Inspección culminada.');
 
             DB::connection('sibi')->commit();
             return $this->returnOne('Inspección culminada.', 200,

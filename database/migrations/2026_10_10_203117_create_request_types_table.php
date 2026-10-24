@@ -9,18 +9,17 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (!Schema::connection('sibi')->hasTable('request_types')) {
-            Schema::connection('sibi')->create('request_types', function (Blueprint $table) {
-                // PK string: 'U' = Urbano, 'R' = Rural (viene de solicitud.tipo_solicitud)
-                $table->string('id', 1)->primary();
+        if (! Schema::connection('sibi')->hasTable('application_types')) {
+            Schema::connection('sibi')->create('application_types', function (Blueprint $table) {
+                $table->smallIncrements('id');
                 $table->string('name', 50)->nullable();
             });
         }
 
-        DB::connection('sibi')->table('request_types')->upsert(
+        DB::connection('sibi')->table('application_types')->upsert(
             [
-                ['id' => 'U', 'name' => 'Urbano'],
-                ['id' => 'R', 'name' => 'Rural'],
+                ['id' => 1, 'name' => 'Urbano'],
+                ['id' => 2, 'name' => 'Rural'],
             ],
             ['id'],
             ['name']
@@ -29,6 +28,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::connection('sibi')->dropIfExists('request_types');
+        Schema::connection('sibi')->dropIfExists('application_types');
     }
 };
