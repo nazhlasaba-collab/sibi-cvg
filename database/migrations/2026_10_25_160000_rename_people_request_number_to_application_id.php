@@ -7,19 +7,49 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    protected $connection = 'sibi';
+
     public function up(): void
     {
         $schema = Schema::connection('sibi');
 
-        if (! $schema->hasTable('people') || ! $schema->hasColumn('people', 'request_number')) {
+        if (! $schema->hasTable('people')) {
             return;
         }
 
-        $this->dropForeignKeysOnColumn('people', 'request_number');
+        $hasRequestNumber = $schema->hasColumn('people', 'request_number');
+        $hasApplicationId = $schema->hasColumn('people', 'application_id');
 
-        DB::connection('sibi')->statement(
-            'ALTER TABLE people RENAME COLUMN request_number TO application_id'
-        );
+        if (! $hasRequestNumber && $hasApplicationId) {
+            $this->ensureApplicationIdForeignKey($schema);
+
+            return;
+        }
+
+        if (! $hasRequestNumber) {
+            return;
+        }
+
+        if ($hasApplicationId) {
+            $this->dropForeignKeysOnColumn('people', 'request_number');
+
+            DB::connection('sibi')->statement('
+                UPDATE people
+                SET application_id = request_number
+                WHERE application_id IS NULL
+                  AND request_number IS NOT NULL
+            ');
+
+            $schema->table('people', function (Blueprint $table) {
+                $table->dropColumn('request_number');
+            });
+        } else {
+            $this->dropForeignKeysOnColumn('people', 'request_number');
+
+            DB::connection('sibi')->statement(
+                'ALTER TABLE people RENAME COLUMN request_number TO application_id'
+            );
+        }
 
         DB::connection('sibi')->statement(
             'ALTER INDEX IF EXISTS people_request_number_unique RENAME TO people_application_id_unique'
@@ -28,14 +58,7 @@ return new class extends Migration
             'ALTER INDEX IF EXISTS people_request_number_index RENAME TO people_application_id_index'
         );
 
-        if (! $this->foreignKeyExists('people', 'application_id')) {
-            $schema->table('people', function (Blueprint $table) {
-                $table->foreign('application_id')
-                    ->references('id')->on('application')
-                    ->cascadeOnUpdate()
-                    ->nullOnDelete();
-            });
-        }
+        $this->ensureApplicationIdForeignKey($schema);
     }
 
     public function down(): void
@@ -96,5 +119,23 @@ return new class extends Migration
         );
 
         return $row !== null;
+    }
+
+    protected function ensureApplicationIdForeignKey($schema): void
+    {
+        if (! $schema->hasTable('application') || ! $schema->hasColumn('people', 'application_id')) {
+            return;
+        }
+
+        if ($this->foreignKeyExists('people', 'application_id')) {
+            return;
+        }
+
+        $schema->table('people', function (Blueprint $table) {
+            $table->foreign('application_id')
+                ->references('id')->on('application')
+                ->cascadeOnUpdate()
+                ->nullOnDelete();
+        });
     }
 };
