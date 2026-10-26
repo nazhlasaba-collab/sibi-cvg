@@ -20,6 +20,8 @@ use App\Models\OperationalData;
 use App\Models\Person;
 use App\Models\Application;
 use App\Models\ApplicationStatus;
+use App\Models\PersonalAccessToken;
+use App\Models\SystemUser;
 use Illuminate\Http\Request as HttpRequest;
 use Illuminate\Support\Facades\DB;
 
@@ -29,15 +31,43 @@ class InspectionController extends ApiController
      |  HELPERS
      ============================================================ */
 
-    protected function ensureEditable(Inspection $inspection, $user)
+    protected function ensureEditable(Inspection $inspection, HttpRequest $request)
     {
-        if ($inspection->isCulminada() && ! $this->userHasRole($user, 'admin')) {
+        if ($inspection->isCulminada() && ! $this->actorIsAdmin($request)) {
             return $this->returnOne(
                 'Solo un administrador puede modificar una inspección culminada.',
                 403, null
             );
         }
         return null;
+    }
+
+    /** El rol admin está en SystemUser, no en $request->user(). */
+    protected function actorSystemUser(HttpRequest $request): ?SystemUser
+    {
+        $token = $request->bearerToken();
+        if (! $token || ! str_contains($token, '|')) {
+            return null;
+        }
+
+        $plainToken = explode('|', $token, 2)[1] ?? null;
+        if (! $plainToken) {
+            return null;
+        }
+
+        $tokenData = PersonalAccessToken::where('token', hash('sha256', $plainToken))->first();
+        if (! $tokenData) {
+            return null;
+        }
+
+        return SystemUser::where('id', $tokenData->tokenable_id)
+            ->where('status', self::ACTIVE)
+            ->first();
+    }
+
+    protected function actorIsAdmin(HttpRequest $request): bool
+    {
+        return $this->actorSystemUser($request)?->hasRole('admin') ?? false;
     }
 
     protected function requestIsApproved(string $requestNumber): bool
@@ -74,14 +104,6 @@ class InspectionController extends ApiController
             'application_id' => $inspection?->application_id,
             'cadastral_code' => $existing->fullCode(),
         ];
-    }
-
-    protected function userHasRole($user, string $role): bool
-    {
-        if (! $user) return false;
-        if (method_exists($user, 'hasRole')) return $user->hasRole($role);
-        if (isset($user->role)) return $user->role === $role;
-        return false;
     }
 
     protected function loadInspection(int $id): ?Inspection
@@ -266,7 +288,7 @@ class InspectionController extends ApiController
         $inspection = Inspection::find($id);
         if (! $inspection) return $this->returnOne('Inspección no encontrada.', 404, null);
 
-        if ($err = $this->ensureEditable($inspection, $req->user())) return $err;
+        if ($err = $this->ensureEditable($inspection, $req)) return $err;
 
         $data = $req->validated();
         $conflict = $this->findCadastralCodeConflict($data['cadastral_code'], $inspection->id);
@@ -298,7 +320,7 @@ class InspectionController extends ApiController
     {
         $inspection = Inspection::find($id);
         if (! $inspection) return $this->returnOne('Inspección no encontrada.', 404, null);
-        if ($err = $this->ensureEditable($inspection, $req->user())) return $err;
+        if ($err = $this->ensureEditable($inspection, $req)) return $err;
 
         DB::connection('sibi')->beginTransaction();
         try {
@@ -322,7 +344,7 @@ class InspectionController extends ApiController
     {
         $inspection = Inspection::with('request.person')->find($id);
         if (! $inspection) return $this->returnOne('Inspección no encontrada.', 404, null);
-        if ($err = $this->ensureEditable($inspection, $req->user())) return $err;
+        if ($err = $this->ensureEditable($inspection, $req)) return $err;
 
         $benefactions = $req->validated()['benefactions'];
         $applicant    = $inspection->request?->person;
@@ -376,7 +398,7 @@ class InspectionController extends ApiController
     {
         $inspection = Inspection::find($id);
         if (! $inspection) return $this->returnOne('Inspección no encontrada.', 404, null);
-        if ($err = $this->ensureEditable($inspection, $req->user())) return $err;
+        if ($err = $this->ensureEditable($inspection, $req)) return $err;
 
         DB::connection('sibi')->beginTransaction();
         try {
@@ -395,22 +417,42 @@ class InspectionController extends ApiController
         }
     }
 
-    /** PUT /sibi/inspections/{id}/operational-data */
+    /** POST /api/v1/inspections/{id}/operational-data — el estado lo elige el usuario */
     public function updateOperationalData(UpdateInspectionOperationalDataRequest $req, int $id)
     {
         $inspection = Inspection::find($id);
         if (! $inspection) return $this->returnOne('Inspección no encontrada.', 404, null);
-        if ($err = $this->ensureEditable($inspection, $req->user())) return $err;
+        if ($err = $this->ensureEditable($inspection, $req)) return $err;
+
+        $data   = $req->validated();
+        $status = InspectionStatusEnum::fromValue($data['status']);
+        unset($data['status']);
 
         DB::connection('sibi')->beginTransaction();
         try {
             OperationalData::updateOrCreate(
                 ['inspection_id' => $inspection->id],
-                $req->validated()
+                $data
             );
 
+            $inspection->status = $status->value;
+
+            if ($status->isCulminada()) {
+                $inspection->end_date = $inspection->end_date ?? now()->toDateString();
+                ApplicationStatus::record($inspection->application_id, 4, 'Inspección culminada.');
+            } else {
+                $inspection->end_date = null;
+            }
+
+            $inspection->save();
+
             DB::connection('sibi')->commit();
-            return $this->returnOne('Datos operativos actualizados.', 200,
+
+            $message = $status->isCulminada()
+                ? 'Inspección culminada.'
+                : 'Datos operativos actualizados.';
+
+            return $this->returnOne($message, 200,
                 new InspectionResource($this->loadInspection($inspection->id)));
 
         } catch (\Throwable $e) {
@@ -453,7 +495,7 @@ class InspectionController extends ApiController
         $inspection = Inspection::find($id);
         if (! $inspection) return $this->returnOne('Inspección no encontrada.', 404, null);
 
-        if (! $this->userHasRole($req->user(), 'admin')) {
+        if (! $this->actorIsAdmin($req)) {
             return $this->returnOne('Solo un administrador puede eliminar inspecciones.', 403, null);
         }
 

@@ -12,19 +12,19 @@ use Symfony\Component\HttpFoundation\Response;
 class ModuleAccess
 {
     protected array $permissions = [
-        'request.view'    => ['admin', 'real-property', 'technical'],
-        'request.edit'    => ['admin', 'real-property'],
+        'request.view'    => ['admin', 'realestate', 'technical'],
+        'request.edit'    => ['admin', 'realestate'],
 
-        'person.view'     => ['admin', 'real-property'],
-        'person.edit'     => ['admin', 'real-property'],
+        'person.view'     => ['admin', 'realestate'],
+        'person.edit'     => ['admin', 'realestate'],
 
-        'record.view'     => ['admin', 'real-property'],
-        'record.edit'     => ['admin', 'real-property'],
+        'record.view'     => ['admin', 'realestate'],
+        'record.edit'     => ['admin', 'realestate'],
 
-        'document.view'   => ['admin', 'real-property', 'technical'],
-        'document.edit'   => ['admin', 'real-property'],
+        'document.view'   => ['admin', 'realestate', 'technical'],
+        'document.edit'   => ['admin', 'realestate'],
 
-        'inspection.view'   => ['admin', 'real-property', 'technical'],
+        'inspection.view'   => ['admin', 'realestate', 'technical'],
         'inspection.edit'   => ['admin', 'technical'],
         'inspection.delete' => ['admin'],
     ];

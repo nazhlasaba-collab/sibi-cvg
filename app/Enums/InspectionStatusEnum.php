@@ -34,4 +34,16 @@ enum InspectionStatusEnum: string
     {
         return self::tryFrom((string) $value) ?? self::INICIADA;
     }
+
+    /** Acepta el código ("0", "1") o la etiqueta del desplegable ("iniciada", "culminada"). */
+    public static function fromInput(?string $value): ?self
+    {
+        $normalized = mb_strtolower(trim((string) $value));
+
+        return match ($normalized) {
+            '0', 'iniciada'  => self::INICIADA,
+            '1', 'culminada' => self::CULMINADA,
+            default          => null,
+        };
+    }
 }

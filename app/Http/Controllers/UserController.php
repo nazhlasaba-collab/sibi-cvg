@@ -27,7 +27,7 @@ class UserController extends ApiController
             'email' => 'required|string|email|max:255|unique:ambiente.users,email',
             'password' => 'required|string|min:8|confirmed',
             'status' => 'sometimes|in:active,inactive',
-            'role' => 'required|string|in:admin,analyst,supervisor,technical,real-property,inspector',
+            'role' => 'required|string|in:admin,analyst,supervisor,technical,realestate,inspector',
         ]);
 
         if ($validator->fails()) {
