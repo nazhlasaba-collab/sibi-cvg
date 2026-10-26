@@ -12,6 +12,7 @@ use App\Models\SectorUd;
 use App\Models\State;
 use App\Models\Municipality;
 use App\Models\Parish;
+use App\Models\PersonalAccessToken;
 use Illuminate\Http\Request as HttpRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -21,17 +22,51 @@ class ApplicationController extends ApiController
     /**
      * GET /api/sibi/application
      */
-    public function index(HttpRequest $httpRequest)
+       public function index(HttpRequest $httpRequest)
     {
         $query = Application::query()
             ->with(['person', 'applicationType', 'adjudication', 'regularizationType']);
 
-        $query = $this->withSearch($query, ['id']);
-        $query = $this->withSort($query, 'date', self::DESC);
-
-        if ($httpRequest->filled('application_type_id')) {
-            $query->where('application_type_id', $httpRequest->application_type_id);
+       
+        $applicationId = $httpRequest->input('application_id', $httpRequest->input('id'));
+        if (filled($applicationId)) {
+            $query->where('id', 'ilike', '%' . $applicationId . '%');
         }
+
+        if ($httpRequest->filled('person_id')) {
+            $personId = $httpRequest->person_id;
+            $query->where(function ($q) use ($personId) {
+                $q->whereHas('person', function ($person) use ($personId) {
+                    $person->where('person_id', 'ilike', '%' . $personId . '%');
+                })->orWhereHas('applicants', function ($adjudicator) use ($personId) {
+                    $adjudicator->where('person_id', 'ilike', '%' . $personId . '%');
+                });
+            });
+        }
+
+       
+        if ($httpRequest->filled('cedula')) {
+            $query->whereHas('person', function ($q) use ($httpRequest) {
+                $q->where('tax_id', 'like', '%' . $httpRequest->cedula . '%');
+            });
+        }
+
+        if ($httpRequest->filled('name')) {
+            $searchName = $httpRequest->name;
+            $query->whereHas('person', function ($q) use ($searchName) {
+                $q->whereRaw("CONCAT(first_name, ' ', last_name) ILIKE ?", ['%' . $searchName . '%'])
+                  ->orWhere('first_name', 'ILIKE', '%' . $searchName . '%')
+                  ->orWhere('last_name', 'ILIKE', '%' . $searchName . '%');
+            });
+        }
+
+        if ($httpRequest->filled('date_from')) {
+            $query->whereDate('date', '>=', $httpRequest->date_from);
+        }
+        if ($httpRequest->filled('date_to')) {
+            $query->whereDate('date', '<=', $httpRequest->date_to);
+        }
+
         if ($httpRequest->filled('state_id')) {
             $query->where('state_id', $httpRequest->state_id);
         }
@@ -42,15 +77,55 @@ class ApplicationController extends ApiController
             $query->where('parish_id', $httpRequest->parish_id);
         }
 
-        $data = $query->get();
+        if ($httpRequest->filled('manzana')) {
+            $query->where('manzana', 'like', '%' . $httpRequest->manzana . '%');
+        }
+        if ($httpRequest->filled('parcela')) {
+            $query->where('parcela', 'like', '%' . $httpRequest->parcela . '%');
+        }
 
-        $this->attachLocation($data);
+        $query = $this->withSort($query, 'date', self::DESC);
 
-        return $this->returnOne('Solicitudes obtenidas.', 200, $this->getStruct($data));
+        
+        $data = $query->paginate(20);
+
+        $this->attachLocation($data->getCollection());
+
+        return $this->returnOne('Solicitudes obtenidas.', 200, $data);
     }
 
+
     /**
-     * POST /api/sibi/application
+     * GET /api/v1/application/incomplete
+     * Solicitudes del usuario sin expediente: sin solicitante, o solo con solicitante.
+     */
+    public function incomplete(HttpRequest $httpRequest)
+    {
+        $userId = $this->authenticatedSystemUserId($httpRequest);
+        if (! $userId) {
+            return $this->returnOne('No autenticado.', 401, null);
+        }
+
+        $query = Application::query()
+            ->with(['person', 'applicationType'])
+            ->where('user_id', $userId)
+            ->where(function ($q) {
+                $q->where(function ($missing) {
+                    $missing->doesntHave('person')->doesntHave('requirements');
+                })->orWhere(function ($onlyApplicant) {
+                    $onlyApplicant->has('person')->doesntHave('requirements');
+                });
+            });
+
+        $query = $this->withSort($query, 'date', self::DESC);
+        $data = $query->paginate(20);
+        $this->attachLocation($data->getCollection());
+
+        return $this->returnOne('Solicitudes incompletas obtenidas.', 200, $data);
+    }
+
+       /**
+     * POST /api/v1/application
      */
     public function store(HttpRequest $httpRequest)
     {
@@ -94,7 +169,13 @@ class ApplicationController extends ApiController
                 : 'urban';
             $data['id'] = $this->generateRequestNumber($kind);
 
-            $request = Application::create($data);
+            $data['user_id'] = $this->authenticatedSystemUserId($httpRequest);
+            if (! $data['user_id']) {
+                DB::connection('sibi')->rollBack();
+                return $this->returnOne('No autenticado.', 401, null);
+            } 
+           
+        $request= Application::create($data);
 
             ApplicationStatus::record($request->id, 1, 'Solicitud recibida.');
 
@@ -262,6 +343,23 @@ class ApplicationController extends ApiController
         }
 
         return $data;
+    }
+
+    protected function authenticatedSystemUserId(HttpRequest $request): ?int
+    {
+        $token = $request->bearerToken();
+        if (! $token || ! str_contains($token, '|')) {
+            return null;
+        }
+
+        $plain = explode('|', $token, 2)[1] ?? null;
+        if (! $plain) {
+            return null;
+        }
+
+        $tokenData = PersonalAccessToken::where('token', hash('sha256', $plain))->first();
+
+        return $tokenData?->tokenable_id ? (int) $tokenData->tokenable_id : null;
     }
 
     protected function locationIsValid($stateId, $municipalityId, $parishId): bool

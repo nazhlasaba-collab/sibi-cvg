@@ -98,7 +98,7 @@ class PersonController extends ApiController
             }
 
            
-            $data['request_number'] = null;
+            $data['application_id'] = null;
 
             $person = Person::create(array_merge($data, ['person_id' => $personId]));
 
@@ -171,7 +171,7 @@ class PersonController extends ApiController
             $personId = $data['tax_id_prefix'] . '-' . $data['tax_id'];
 
             
-            $yaAsociada = Person::where('request_number', $request->id)->exists();
+            $yaAsociada = Person::where('application_id', $request->id)->exists();
 
             if ($yaAsociada) {
                 DB::connection('sibi')->rollBack();
@@ -181,12 +181,12 @@ class PersonController extends ApiController
             $person = Person::find($personId);
 
            
-            if ($person && $person->request_number && $person->request_number !== $request->id) {
+            if ($person && $person->application_id && $person->application_id !== $request->id) {
                 DB::connection('sibi')->rollBack();
                 return $this->returnOne('Esta persona ya es solicitante de otra solicitud.', 409, null);
             }
 
-            $data['request_number'] = $request->id;
+            $data['application_id'] = $request->id;
 
             if (! $person) {
                 $person = Person::create(array_merge($data, ['person_id' => $personId]));

@@ -39,6 +39,7 @@ Route::middleware(['auth:sanctum', 'system'])->group(function () {
     // ---- APPLICATION----
     Route::middleware('module:request.view')->group(function () {
         Route::get('/application', [ApplicationController::class, 'index']);
+        Route::get('/application/incomplete', [ApplicationController::class, 'incomplete']);
         Route::get('/application/{id}', [ApplicationController::class, 'show']);
     });
     
@@ -85,18 +86,17 @@ Route::middleware(['auth:sanctum', 'system'])->group(function () {
     // ---- INSPECTION ----
     Route::middleware('module:inspection.view')->group(function () {
         Route::get('/application/{id}/inspections', [InspectionController::class, 'indexByRequest']);
-        Route::get('/inspections/{id}',                      [InspectionController::class, 'show']);
+        Route::get('/inspections/{id}', [InspectionController::class, 'show']);
     });
 
     Route::middleware('module:inspection.edit')->group(function () {
         Route::post('/application/{id}/inspections', [InspectionController::class, 'storeForRequest']);
-
-        Route::put('/inspections/{id}/basic-info',       [InspectionController::class, 'updateBasicInfo']);
-        Route::put('/inspections/{id}/boundaries',       [InspectionController::class, 'updateBoundaries']);
-        Route::put('/inspections/{id}/benefactions',     [InspectionController::class, 'updateBenefactions']);
-        Route::put('/inspections/{id}/land-data',        [InspectionController::class, 'updateLandData']);
-        Route::put('/inspections/{id}/operational-data', [InspectionController::class, 'updateOperationalData']);
-        Route::put('/inspections/{id}/culminate',        [InspectionController::class, 'culminate']);
+        Route::post('/inspections/{id}/basic-info', [InspectionController::class, 'updateBasicInfo']);
+        Route::post('/inspections/{id}/boundaries', [InspectionController::class, 'updateBoundaries']);
+        Route::post('/inspections/{id}/benefactions', [InspectionController::class, 'updateBenefactions']);
+        Route::post('/inspections/{id}/land-data', [InspectionController::class, 'updateLandData']);
+        Route::post('/inspections/{id}/operational-data', [InspectionController::class, 'updateOperationalData']);
+        Route::post('/inspections/{id}/culminate', [InspectionController::class, 'culminate']);
     });
 
     Route::middleware('module:inspection.delete')->group(function () {

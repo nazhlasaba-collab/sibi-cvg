@@ -15,7 +15,7 @@ class Inspection extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'request_number',
+        'application_id',
         'inspection_date',
         'observations',
         'start_date',
@@ -37,7 +37,7 @@ class Inspection extends Model
 
     public function request()
     {
-        return $this->belongsTo(Application::class, 'request_number', 'id');
+        return $this->belongsTo(Application::class, 'application_id', 'id');
     }
 
     public function cadastralCode()
@@ -86,14 +86,14 @@ class Inspection extends Model
 
     public static function canCreateNewFor(string $requestNumber): bool
     {
-        return ! self::where('request_number', $requestNumber)
+        return ! self::where('application_id', $requestNumber)
             ->where('status', InspectionStatusEnum::INICIADA->value)
             ->exists();
     }
 
     public static function activeInspectionFor(string $requestNumber): ?self
     {
-        return self::where('request_number', $requestNumber)
+        return self::where('application_id', $requestNumber)
             ->where('status', InspectionStatusEnum::INICIADA->value)
             ->first();
     }

@@ -32,6 +32,7 @@ class Application extends Model
         'sector_text',
         'parcela',
         'urb_o_sector',
+        'user_id',
     ];
 
     protected $casts = [
@@ -42,7 +43,7 @@ class Application extends Model
 
     public function person()
     {
-        return $this->hasOne(Person::class, 'request_number', 'id');
+        return $this->hasOne(Person::class, 'application_id', 'id');
     }
 
     public function state()
@@ -95,7 +96,7 @@ class Application extends Model
         return $this->belongsToMany(
                 Requirement::class,
                 'request_requirements',
-                'request_number',
+                'application_id',
                 'requirement_id'
             )
             ->withPivot('user_id');

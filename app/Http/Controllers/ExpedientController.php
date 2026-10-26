@@ -66,7 +66,7 @@ class ExpedientController extends Controller
 
         return response()->json([
             'message'        => 'Expediente creado correctamente.',
-            'request_number' => $request->id,
+            'application_id' => $request->id,
             'status'         => $request->currentStatus?->status?->name,
             'can_approve'    => $request->hasAllMandatoryRequirements(),
             'missing'        => $request->missingMandatoryRequirements()->map(fn ($r) => [
@@ -100,7 +100,7 @@ class ExpedientController extends Controller
 
         return response()->json([
             'message'        => 'Requisitos actualizados.',
-            'request_number' => $request->id,
+            'application_id' => $request->id,
             'status_before'  => $before,
             'status'         => $after,
             'status_changed' => $before !== $after,
@@ -123,7 +123,7 @@ class ExpedientController extends Controller
         $request = Application::findOrFail($requestNumber);
 
         return response()->json([
-            'request_number' => $request->id,
+            'application_id' => $request->id,
             'can_approve'    => $request->hasAllMandatoryRequirements(),
             'missing'        => $request->missingMandatoryRequirements()->map(fn ($r) => [
                 'id'          => $r->id,
@@ -146,7 +146,7 @@ class ExpedientController extends Controller
         $currentName = $request->currentStatus?->status?->name ?? 'Sin estatus';
 
         return response()->json([
-            'request_number' => $request->id,
+            'application_id' => $request->id,
             'status_id'      => $currentId,
             'status'         => $currentName,
             'is_received'    => $currentId === Status::RECEIVED,
@@ -181,9 +181,9 @@ class ExpedientController extends Controller
             'missing_ids'         => $mandatory->diff($complied)->values(),
             'has_all_mandatory'   => $request->hasAllMandatoryRequirements(),
             'rows_in_pivot'       => DB::connection('sibi')->table('request_requirements')
-                                        ->where('request_number', $requestNumber)
+                                        ->where('application_id', $requestNumber)
                                         ->orderBy('requirement_id')
-                                        ->get(['requirement_id', 'request_number', 'user_id']),
+                                        ->get(['requirement_id', 'application_id', 'user_id']),
         ]);
     }
 
@@ -210,7 +210,7 @@ class ExpedientController extends Controller
 
         return response()->json([
             'message'        => 'Solicitud aprobada correctamente.',
-            'request_number' => $request->id,
+            'application_id' => $request->id,
             'status'         => Status::approved()->name,
         ]);
     }

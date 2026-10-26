@@ -31,7 +31,7 @@ class Person extends Model
     'rif_prefix',       // ← RIF: prefijo (opcional)
     'rif',              // ← RIF: número (opcional)
     'person_type',
-    'request_number',
+    'application_id',
 ];
 
     protected $casts = [
@@ -42,9 +42,9 @@ class Person extends Model
      *  Relaciones
      * ============================ */
 
-    public function request()
+    public function application()
     {
-        return $this->belongsTo(Application::class, 'request_number', 'id');
+        return $this->belongsTo(Application::class, 'application_id', 'id');
     }
 
     public function legalEntity()

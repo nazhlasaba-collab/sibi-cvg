@@ -11,7 +11,7 @@ class InspectionResource extends JsonResource
     {
         return [
             'id'              => $this->id,
-            'request_number'  => $this->request_number,
+            'application_id'  => $this->application_id,
             'inspection_date' => optional($this->inspection_date)->format('Y-m-d'),
             'observations'    => $this->observations,
             'start_date'      => optional($this->start_date)->format('Y-m-d'),
@@ -78,9 +78,9 @@ class InspectionResource extends JsonResource
                         ? $b->occupants->map(fn ($o) => [
                             'id'           => $o->id,
                             'person_id'    => $o->person_id,
-                            'is_applicant' => $this->request_number !== null
+                            'is_applicant' => $this->application_id !== null
                                 && $o->relationLoaded('person')
-                                && $o->person?->request_number === $this->request_number,
+                                && $o->person?->application_id === $this->application_id,
                             'person'       => $o->relationLoaded('person') && $o->person
                                 ? $this->personSummary($o->person)
                                 : null,

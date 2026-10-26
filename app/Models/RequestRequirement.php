@@ -12,11 +12,11 @@ class RequestRequirement extends Model
     public $incrementing = false;
     public $timestamps = false;
 
-    protected $fillable = ['requirement_id', 'request_number', 'user_id'];
+    protected $fillable = ['requirement_id', 'application_id', 'user_id'];
 
     public function request()
     {
-        return $this->belongsTo(Application::class, 'request_number', 'id');
+        return $this->belongsTo(Application::class, 'application_id', 'id');
     }
 
     public function requirement()

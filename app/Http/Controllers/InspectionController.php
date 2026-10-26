@@ -71,7 +71,7 @@ class InspectionController extends ApiController
 
         return [
             'inspection_id'  => $existing->inspection_id,
-            'request_number' => $inspection?->request_number,
+            'application_id' => $inspection?->application_id,
             'cadastral_code' => $existing->fullCode(),
         ];
     }
@@ -152,7 +152,7 @@ class InspectionController extends ApiController
                 'first_name'     => $b['owner_first_name'],
                 'last_name'      => $b['owner_last_name'],
                 'person_type'    => $prefix === 'J' ? 'J' : 'N',
-                'request_number' => null,
+                'application_id' => null,
             ]));
         }
 
@@ -197,7 +197,7 @@ class InspectionController extends ApiController
                 'operationalData.technician', 'operationalData.coordinator',
                 'benefactions.occupants.person',
             ])
-            ->where('request_number', $requestNumber)
+            ->where('application_id', $requestNumber)
             ->orderBy('id')->get();
 
         return $this->returnOne('Inspecciones obtenidas.', 200,
@@ -238,7 +238,7 @@ class InspectionController extends ApiController
 
         try {
             $inspection = Inspection::create([
-                'request_number'  => $requestNumber,
+                'application_id'  => $requestNumber,
                 'inspection_date' => $data['inspection_date'],
                 'observations'    => $data['observations'] ?? null,
                 'start_date'      => $data['start_date'] ?? null,
@@ -272,7 +272,7 @@ class InspectionController extends ApiController
         $conflict = $this->findCadastralCodeConflict($data['cadastral_code'], $inspection->id);
         if ($conflict !== null) {
             return $this->returnOne(
-                "El código catastral ya está registrado en la solicitud {$conflict['request_number']} (inspección #{$conflict['inspection_id']}).",
+                "El código catastral ya está registrado en la solicitud {$conflict['application_id']} (inspección #{$conflict['inspection_id']}).",
                 422, $conflict);
         }
 
@@ -435,7 +435,7 @@ class InspectionController extends ApiController
             $inspection->end_date = $inspection->end_date ?? now()->toDateString();
             $inspection->save();
 
-            ApplicationStatus::record($inspection->request_number, 4, 'Inspección culminada.');
+            ApplicationStatus::record($inspection->application_id, 4, 'Inspección culminada.');
 
             DB::connection('sibi')->commit();
             return $this->returnOne('Inspección culminada.', 200,
@@ -455,10 +455,6 @@ class InspectionController extends ApiController
 
         if (! $this->userHasRole($req->user(), 'admin')) {
             return $this->returnOne('Solo un administrador puede eliminar inspecciones.', 403, null);
-        }
-
-        if ($inspection->isCulminada()) {
-            return $this->returnOne('No se puede eliminar una inspección culminada.', 422, null);
         }
 
         DB::connection('sibi')->beginTransaction();

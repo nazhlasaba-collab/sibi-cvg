@@ -15,13 +15,13 @@ class ModuleAccess
         'request.view'    => ['admin', 'real-property', 'technical'],
         'request.edit'    => ['admin', 'real-property'],
 
-        'person.view'     => ['admin', 'real-property', 'technical'],
+        'person.view'     => ['admin', 'real-property'],
         'person.edit'     => ['admin', 'real-property'],
 
-        'record.view'     => ['admin', 'real-property', 'technical'],
+        'record.view'     => ['admin', 'real-property'],
         'record.edit'     => ['admin', 'real-property'],
 
-        'document.view'   => ['admin', 'real-property'],
+        'document.view'   => ['admin', 'real-property', 'technical'],
         'document.edit'   => ['admin', 'real-property'],
 
         'inspection.view'   => ['admin', 'real-property', 'technical'],

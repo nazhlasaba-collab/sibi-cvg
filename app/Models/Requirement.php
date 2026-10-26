@@ -24,7 +24,7 @@ class Requirement extends Model
                 Application::class,
                 'request_requirements',
                 'requirement_id',
-                'request_number'
+                'application_id'
             )
             ->withPivot('user_id');
     }
