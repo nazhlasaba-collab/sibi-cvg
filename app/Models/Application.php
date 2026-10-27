@@ -41,9 +41,15 @@ class Application extends Model
         'registration_end_date'   => 'date',
     ];
 
+    public function applicant()
+    {
+        return $this->hasOne(Applicant::class, 'application_id', 'id');
+    }
+
+    /** @deprecated Alias para el front (misma relación que `applicant`). */
     public function person()
     {
-        return $this->hasOne(Person::class, 'application_id', 'id');
+        return $this->applicant();
     }
 
     public function state()
@@ -117,27 +123,37 @@ class Application extends Model
     }
 
 
-    public function applicants()
+    public function adjudicators()
     {
         return $this->hasMany(Adjudicator::class, 'application_id', 'id');
     }
 
-    public function familyMembers()
+    /** @deprecated Alias para el front (adjudicatarios de la solicitud). */
+    public function applicants()
     {
-        return $this->applicants()->where('is_principal', false);
+        return $this->adjudicators();
     }
 
-    
+    public function familyMembers()
+    {
+        return $this->adjudicators()->where('is_principal', false);
+    }
 
+    public function applicantType(): string
+    {
+        return $this->applicant?->applicant_type ?? 'N';
+    }
+
+    /** @deprecated Alias para el front. */
     public function applicantPersonType(): string
     {
-        return $this->person?->person_type ?? 'N';
+        return $this->applicantType();
     }
 
     public function mandatoryRequirementIds()
     {
         return Requirement::required()
-            ->forPersonType($this->applicantPersonType())
+            ->forApplicantType($this->applicantType())
             ->pluck('id');
     }
 
@@ -167,6 +183,6 @@ class Application extends Model
 
     public function hasApplicant(): bool
     {
-        return $this->person()->exists();
+        return $this->applicant()->exists();
     }
 }

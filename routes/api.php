@@ -4,7 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\ApplicationController;
-use App\Http\Controllers\PersonController;
+use App\Http\Controllers\ApplicantController;
 use App\Http\Controllers\AdjudicatorController;
 use App\Http\Controllers\ExpedientController;
 use App\Http\Controllers\DocumentController;
@@ -48,16 +48,16 @@ Route::middleware(['auth:sanctum', 'system'])->group(function () {
         Route::put('/application/{id}', [ApplicationController::class, 'update']);
     });
 
-    // ---- PERSON  ----
+    // ---- PERSON (solicitante; tabla applicants en BD) ----
     Route::middleware('module:person.view')->group(function () {
-        Route::get('/persons', [PersonController::class, 'index']);
-        Route::get('/application/{id}/person', [PersonController::class, 'showByRequest']);
+        Route::get('/persons', [ApplicantController::class, 'index']);
+        Route::get('/application/{id}/person', [ApplicantController::class, 'showByRequest']);
     });
     Route::middleware('module:person.edit')->group(function () {
-        Route::post('/persons', [PersonController::class, 'store']);
-        Route::post('/application/{id}/person', [PersonController::class, 'storeForRequest']);
-        Route::put('/application/{id}/person', [PersonController::class, 'updateForRequest']);
-        Route::post('/application/{id}/person/legal-entity', [PersonController::class, 'storeLegalEntity']);
+        Route::post('/persons', [ApplicantController::class, 'store']);
+        Route::post('/application/{id}/person', [ApplicantController::class, 'storeForRequest']);
+        Route::put('/application/{id}/person', [ApplicantController::class, 'updateForRequest']);
+        Route::post('/application/{id}/person/legal-entity', [ApplicantController::class, 'storeLegalEntity']);
     });
 
     // ---- ADJUDICATOR  ----

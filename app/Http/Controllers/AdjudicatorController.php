@@ -43,7 +43,7 @@ class AdjudicatorController extends ApiController
         }
 
         $validator = Validator::make($httpRequest->all(), [
-            'person_id'       => 'required|string|max:12|exists:sibi.people,person_id',
+            'person_id'       => 'required|string|max:12|exists:sibi.applicants,applicant_id',
             'relationship_id' => 'nullable|integer|exists:sibi.relationships,id',
             'is_principal'    => 'sometimes|boolean',
         ]);
@@ -59,7 +59,7 @@ class AdjudicatorController extends ApiController
 
         try {
             $exists = Adjudicator::where('application_id', $requestNumber)
-                ->where('person_id', $data['person_id'])
+                ->where('applicant_id', $data['person_id'])
                 ->exists();
 
             if ($exists) {

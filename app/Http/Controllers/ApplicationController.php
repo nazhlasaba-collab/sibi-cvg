@@ -37,9 +37,9 @@ class ApplicationController extends ApiController
             $personId = $httpRequest->person_id;
             $query->where(function ($q) use ($personId) {
                 $q->whereHas('person', function ($person) use ($personId) {
-                    $person->where('person_id', 'ilike', '%' . $personId . '%');
+                    $person->where('applicant_id', 'ilike', '%' . $personId . '%');
                 })->orWhereHas('applicants', function ($adjudicator) use ($personId) {
-                    $adjudicator->where('person_id', 'ilike', '%' . $personId . '%');
+                    $adjudicator->where('applicant_id', 'ilike', '%' . $personId . '%');
                 });
             });
         }

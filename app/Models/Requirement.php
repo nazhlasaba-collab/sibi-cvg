@@ -10,13 +10,32 @@ class Requirement extends Model
     protected $table = 'requirements';
     public $timestamps = false;
 
-    protected $fillable = ['description', 'person_type', 'is_required'];
+    protected $hidden = [
+        'applicant_type',
+    ];
+
+    protected $appends = [
+        'person_type',
+    ];
+
+    protected $fillable = ['description', 'applicant_type', 'person_type', 'is_required'];
 
     protected $casts = [
         'id'          => 'integer',
         'is_required' => 'string',
-        'person_type' => 'string',
     ];
+
+    public function getPersonTypeAttribute(): ?string
+    {
+        return $this->attributes['applicant_type'] ?? null;
+    }
+
+    public function setPersonTypeAttribute(?string $value): void
+    {
+        if ($value !== null) {
+            $this->attributes['applicant_type'] = $value;
+        }
+    }
 
     public function requests()
     {
@@ -34,9 +53,15 @@ class Requirement extends Model
         return $query->where('is_required', 'S');
     }
 
+    public function scopeForApplicantType($query, string $applicantType)
+    {
+        return $query->whereIn('applicant_type', [$applicantType, 'T']);
+    }
+
+    /** @deprecated Alias para el front. */
     public function scopeForPersonType($query, string $personType)
     {
-        return $query->whereIn('person_type', [$personType, 'T']);
+        return $query->whereIn('applicant_type', [$personType, 'T']);
     }
 
     public function getIsRequiredBoolAttribute(): bool
@@ -44,13 +69,19 @@ class Requirement extends Model
         return $this->is_required === 'S';
     }
 
-    public function getPersonTypeLabelAttribute(): string
+    public function getApplicantTypeLabelAttribute(): string
     {
-        return match ($this->person_type) {
+        return match ($this->attributes['applicant_type'] ?? null) {
             'N' => 'Natural',
             'J' => 'Jurídica',
             'T' => 'Todos',
             default => 'Desconocido',
         };
+    }
+
+    /** @deprecated Alias para el front. */
+    public function getPersonTypeLabelAttribute(): string
+    {
+        return $this->applicant_type_label;
     }
 }

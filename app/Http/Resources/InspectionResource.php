@@ -73,7 +73,6 @@ class InspectionResource extends JsonResource
                     'owner_address'           => $b->owner_address,
                     'benefaction_description' => $b->benefaction_description,
 
-                    // Ocupantes vinculados en `occupants` (con datos de `people`)
                     'occupants' => $b->relationLoaded('occupants')
                         ? $b->occupants->map(fn ($o) => [
                             'id'           => $o->id,

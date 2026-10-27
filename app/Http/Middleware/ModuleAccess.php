@@ -17,6 +17,8 @@ class ModuleAccess
 
         'person.view'     => ['admin', 'realestate'],
         'person.edit'     => ['admin', 'realestate'],
+        'applicant.view'  => ['admin', 'realestate'],
+        'applicant.edit'  => ['admin', 'realestate'],
 
         'record.view'     => ['admin', 'realestate'],
         'record.edit'     => ['admin', 'realestate'],

@@ -17,7 +17,7 @@ use App\Models\Inspection;
 use App\Models\LandData;
 use App\Models\Occupant;
 use App\Models\OperationalData;
-use App\Models\Person;
+use App\Models\Applicant;
 use App\Models\Application;
 use App\Models\ApplicationStatus;
 use App\Models\PersonalAccessToken;
@@ -119,30 +119,30 @@ class InspectionController extends ApiController
      * Resuelve la persona ocupante de una bienhechuría según el tipo de ocupación
      * y devuelve los datos `owner_*` que deben guardarse en la bienhechuría.
      *
-     *  - owner  → el solicitante de la solicitud (datos tomados de `people`).
-     *  - otros  → se busca por cédula en `people`; si no existe se crea.
-     *  - sin tipo / sin cédula → no se vincula persona.
+     *  - owner  → el solicitante de la solicitud (datos tomados de `applicants`).
+     *  - otros  → se busca por cédula en `applicants`; si no existe se crea.
+     *  - sin tipo / sin cédula → no se vincula solicitante.
      *
-     * @return array{0: ?Person, 1: array}
+     * @return array{0: ?Applicant, 1: array}
      * @throws \InvalidArgumentException con mensaje para el usuario (422)
      */
-    protected function resolveOccupant(array $b, ?Person $applicant): array
+    protected function resolveOccupant(array $b, ?Applicant $mainApplicant): array
     {
         $type = $b['occupation_type'] ?? null;
 
         // ---- Propietario: se trae al solicitante ----
         if ($type === 'owner') {
-            if (! $applicant) {
+            if (! $mainApplicant) {
                 throw new \InvalidArgumentException(
                     'La solicitud no tiene solicitante registrado; no se puede marcar al ocupante como propietario.'
                 );
             }
 
-            return [$applicant, [
-                'owner_id_type'    => $applicant->tax_id_prefix,
-                'owner_id_number'  => $applicant->tax_id,
-                'owner_first_name' => $applicant->first_name,
-                'owner_last_name'  => $applicant->last_name,
+            return [$mainApplicant, [
+                'owner_id_type'    => $mainApplicant->tax_id_prefix,
+                'owner_id_number'  => $mainApplicant->tax_id,
+                'owner_first_name' => $mainApplicant->first_name,
+                'owner_last_name'  => $mainApplicant->last_name,
             ]];
         }
 
@@ -151,24 +151,24 @@ class InspectionController extends ApiController
             return [null, []];
         }
 
-        // ---- No propietario / arrendada / al cuido / otra: buscar o crear en `people` ----
-        $prefix   = strtoupper($b['owner_id_type']);
-        $number   = trim($b['owner_id_number']);
-        $personId = $prefix . '-' . $number;
+        // ---- No propietario / arrendada / al cuido / otra: buscar o crear en `applicants` ----
+        $prefix      = strtoupper($b['owner_id_type']);
+        $number      = trim($b['owner_id_number']);
+        $applicantId = $prefix . '-' . $number;
 
-        $person = Person::find($personId);
+        $occupantApplicant = Applicant::find($applicantId);
 
-        if (! $person) {
+        if (! $occupantApplicant) {
             if (empty($b['owner_first_name']) || empty($b['owner_last_name'])) {
                 throw new \InvalidArgumentException(
-                    "La persona {$personId} no existe. Indique nombre y apellido para registrarla."
+                    "El solicitante {$applicantId} no existe. Indique nombre y apellido para registrarlo."
                 );
             }
 
             $extra = array_filter($b['person'] ?? [], fn ($v) => $v !== null && $v !== '');
 
-            $person = Person::create(array_merge($extra, [
-                'person_id'      => $personId,
+            $occupantApplicant = Applicant::create(array_merge($extra, [
+                'person_id'      => $applicantId,
                 'tax_id_prefix'  => $prefix,
                 'tax_id'         => $number,
                 'first_name'     => $b['owner_first_name'],
@@ -178,29 +178,29 @@ class InspectionController extends ApiController
             ]));
         }
 
-        return [$person, [
-            'owner_id_type'    => $person->tax_id_prefix ?? $prefix,
-            'owner_id_number'  => $person->tax_id ?? $number,
-            'owner_first_name' => $person->first_name,
-            'owner_last_name'  => $person->last_name,
+        return [$occupantApplicant, [
+            'owner_id_type'    => $occupantApplicant->tax_id_prefix ?? $prefix,
+            'owner_id_number'  => $occupantApplicant->tax_id ?? $number,
+            'owner_first_name' => $occupantApplicant->first_name,
+            'owner_last_name'  => $occupantApplicant->last_name,
         ]];
     }
 
-    /** Deja a `$person` como único ocupante de la bienhechuría (o ninguno si es null). */
-    protected function syncOccupant(Benefaction $benefaction, ?Person $person): void
+    /** Deja a `$occupantApplicant` como único ocupante de la bienhechuría (o ninguno si es null). */
+    protected function syncOccupant(Benefaction $benefaction, ?Applicant $occupantApplicant): void
     {
         $query = Occupant::where('benefaction_id', $benefaction->id);
 
-        if (! $person) {
+        if (! $occupantApplicant) {
             $query->delete();
             return;
         }
 
-        (clone $query)->where('person_id', '!=', $person->person_id)->delete();
+        (clone $query)->where('applicant_id', '!=', $occupantApplicant->getKey())->delete();
 
         Occupant::firstOrCreate([
             'benefaction_id' => $benefaction->id,
-            'person_id'      => $person->person_id,
+            'person_id'      => $occupantApplicant->person_id,
         ]);
     }
 
@@ -358,7 +358,7 @@ class InspectionController extends ApiController
                 ->delete();
 
             foreach ($benefactions as $b) {
-                [$person, $ownerData] = $this->resolveOccupant($b, $applicant);
+                [$occupantApplicant, $ownerData] = $this->resolveOccupant($b, $applicant);
 
                 $attrs = array_merge(
                     collect($b)->except(['id', 'person'])->all(),
@@ -376,7 +376,7 @@ class InspectionController extends ApiController
                     $benefaction = Benefaction::create($attrs);
                 }
 
-                $this->syncOccupant($benefaction, $person);
+                $this->syncOccupant($benefaction, $occupantApplicant);
             }
 
             DB::connection('sibi')->commit();

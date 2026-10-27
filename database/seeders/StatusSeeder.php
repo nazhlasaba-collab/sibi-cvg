@@ -7,6 +7,9 @@ use Illuminate\Support\Facades\DB;
 
 class StatusSeeder extends Seeder
 {
+    /**
+     * Catálogo de estatus de solicitud (tabla statuses).
+     */
     public function run(): void
     {
         $statuses = [
@@ -33,9 +36,9 @@ class StatusSeeder extends Seeder
         }
 
         DB::connection('sibi')->statement(
-            "SELECT setval('statuses_id_seq', (SELECT MAX(id) FROM statuses))"
+            "SELECT setval(pg_get_serial_sequence('statuses', 'id'), (SELECT COALESCE(MAX(id), 1) FROM statuses))"
         );
 
-        $this->command->info('✅ ' . count($statuses) . ' statuses cargados.');
+        $this->command?->info('✅ ' . count($statuses) . ' estatus cargados.');
     }
 }

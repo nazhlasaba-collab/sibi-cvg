@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Person;
+use App\Models\Applicant;
 use App\Models\LegalEntity;
 use App\Models\Application;
 use App\Models\ApplicationStatus;
@@ -11,25 +11,25 @@ use Illuminate\Http\Request as HttpRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
-class PersonController extends ApiController
+class ApplicantController extends ApiController
 {
     /**
-     * GET /api/sibi/persons
+     * GET /api/sibi/applicants
      */
     public function index(HttpRequest $httpRequest)
     {
-        $query = Person::query();
+        $query = Applicant::query();
 
-        $query = $this->withSearch($query, ['first_name', 'last_name', 'person_id', 'tax_id', 'rif']);
+        $query = $this->withSearch($query, ['first_name', 'last_name', 'applicant_id', 'tax_id', 'rif']); // applicant_id = cédula en BD
         $query = $this->withSort($query, 'last_name', self::ASC);
 
         $data = $query->paginate($httpRequest->per_page ?? 15);
 
-        return $this->returnOne('Personas obtenidas.', 200, $this->getStruct($data));
+        return $this->returnOne('Solicitantes obtenidos.', 200, $this->getStruct($data));
     }
 
     /**
-     * GET /api/sibi/application/{id}/person
+     * GET /api/sibi/application/{id}/applicant
      */
     public function showByRequest(string $requestNumber)
     {
@@ -39,22 +39,21 @@ class PersonController extends ApiController
             return $this->returnOne('Debe registrar la solicitud antes de consultar el solicitante.', 400, null);
         }
 
-        $person = $request->person()->with([
+        $applicant = $request->person()->with([
             'legalEntity',
             'familyLinks.person',
             'familyLinks.relationship',
         ])->first();
 
-        if (! $person) {
+        if (! $applicant) {
             return $this->returnOne('Esta solicitud aún no tiene solicitante registrado.', 404, null);
         }
 
-        return $this->returnOne('Solicitante obtenido.', 200, $person);
+        return $this->returnOne('Solicitante obtenido.', 200, $applicant);
     }
 
     /**
-     * POST /api/sibi/persons
-     * Crea una persona SIN solicitud
+     * POST /api/sibi/applicants
      */
     public function store(HttpRequest $httpRequest)
     {
@@ -85,44 +84,42 @@ class PersonController extends ApiController
         try {
             $data = $validator->validated();
 
-            // Normalizar
             $data['tax_id_prefix'] = strtoupper($data['tax_id_prefix']);
             $data['rif']           = ! empty($data['rif'])        ? $data['rif']                   : null;
             $data['rif_prefix']    = ! empty($data['rif_prefix']) ? strtoupper($data['rif_prefix']) : null;
 
-            $personId = $data['tax_id_prefix'] . '-' . $data['tax_id'];
+            $applicantId = $data['tax_id_prefix'] . '-' . $data['tax_id'];
 
-            if (Person::where('person_id', $personId)->exists()) {
+            if (Applicant::where('applicant_id', $applicantId)->exists()) {
                 DB::connection('sibi')->rollBack();
-                return $this->returnOne('Esta persona ya está registrada.', 409, null);
+                return $this->returnOne('Este solicitante ya está registrado.', 409, null);
             }
 
-           
             $data['application_id'] = null;
 
-            $person = Person::create(array_merge($data, ['person_id' => $personId]));
+            $applicant = Applicant::create(array_merge($data, ['person_id' => $applicantId]));
 
             DB::connection('sibi')->commit();
 
-            return $this->returnOne('Persona registrada correctamente.', 201, $person);
+            return $this->returnOne('Solicitante registrado correctamente.', 201, $applicant);
 
         } catch (QueryException $e) {
             DB::connection('sibi')->rollBack();
 
             if ((string) $e->getCode() === '23505') {
-                return $this->returnOne('Esta persona ya está registrada.', 409, null);
+                return $this->returnOne('Este solicitante ya está registrado.', 409, null);
             }
 
-            return $this->returnOne('Error al registrar la persona.', 500, $e->getMessage());
+            return $this->returnOne('Error al registrar el solicitante.', 500, $e->getMessage());
 
         } catch (\Throwable $e) {
             DB::connection('sibi')->rollBack();
-            return $this->returnOne('Error al registrar la persona.', 500, $e->getMessage());
+            return $this->returnOne('Error al registrar el solicitante.', 500, $e->getMessage());
         }
     }
 
     /**
-     * POST /api/sibi/application/{id}/person
+     * POST /api/sibi/application/{id}/applicant
      */
     public function storeForRequest(HttpRequest $httpRequest, string $requestNumber)
     {
@@ -163,38 +160,35 @@ class PersonController extends ApiController
         try {
             $data = $validator->validated();
 
-            // Normalizar
             $data['tax_id_prefix'] = strtoupper($data['tax_id_prefix']);
             $data['rif']           = ! empty($data['rif'])        ? $data['rif']                   : null;
             $data['rif_prefix']    = ! empty($data['rif_prefix']) ? strtoupper($data['rif_prefix']) : null;
 
-            $personId = $data['tax_id_prefix'] . '-' . $data['tax_id'];
+            $applicantId = $data['tax_id_prefix'] . '-' . $data['tax_id'];
 
-            
-            $yaAsociada = Person::where('application_id', $request->id)->exists();
+            $yaAsociada = Applicant::where('application_id', $request->id)->exists();
 
             if ($yaAsociada) {
                 DB::connection('sibi')->rollBack();
                 return $this->returnOne('Este solicitante ya está asociado a esta solicitud.', 409, null);
             }
 
-            $person = Person::find($personId);
+            $applicant = Applicant::find($applicantId);
 
-           
-            if ($person && $person->application_id && $person->application_id !== $request->id) {
+            if ($applicant && $applicant->application_id && $applicant->application_id !== $request->id) {
                 DB::connection('sibi')->rollBack();
-                return $this->returnOne('Esta persona ya es solicitante de otra solicitud.', 409, null);
+                return $this->returnOne('Este solicitante ya está asociado a otra solicitud.', 409, null);
             }
 
             $data['application_id'] = $request->id;
 
-            if (! $person) {
-                $person = Person::create(array_merge($data, ['person_id' => $personId]));
+            if (! $applicant) {
+                $applicant = Applicant::create(array_merge($data, ['person_id' => $applicantId]));
             } else {
-                $person->update($data);
+                $applicant->update($data);
             }
 
-            $observation = 'Solicitante registrado: ' . $person->person_id;
+            $observation = 'Solicitante registrado: ' . $applicant->person_id;
             $alreadyAdvanced = ApplicationStatus::where('application_id', $request->id)
                 ->where('status_id', '>', 1)
                 ->exists();
@@ -209,7 +203,7 @@ class PersonController extends ApiController
 
             DB::connection('sibi')->commit();
 
-            return $this->returnOne('Solicitante registrado correctamente.', 201, $person);
+            return $this->returnOne('Solicitante registrado correctamente.', 201, $applicant);
 
         } catch (QueryException $e) {
             DB::connection('sibi')->rollBack();
@@ -227,7 +221,7 @@ class PersonController extends ApiController
     }
 
     /**
-     * PUT /api/sibi/application/{id}/person
+     * PUT /api/sibi/application/{id}/applicant
      */
     public function updateForRequest(HttpRequest $httpRequest, string $requestNumber)
     {
@@ -237,9 +231,9 @@ class PersonController extends ApiController
             return $this->returnOne('Solicitud no encontrada.', 404, null);
         }
 
-        $person = $request->person;
+        $applicant = $request->person;
 
-        if (! $person) {
+        if (! $applicant) {
             return $this->returnOne('Esta solicitud aún no tiene solicitante registrado.', 404, null);
         }
 
@@ -273,13 +267,13 @@ class PersonController extends ApiController
             $data['rif_prefix'] = strtoupper($data['rif_prefix']);
         }
 
-        $person->update($data);
+        $applicant->update($data);
 
-        return $this->returnOne('Solicitante actualizado correctamente.', 200, $person->fresh());
+        return $this->returnOne('Solicitante actualizado correctamente.', 200, $applicant->fresh());
     }
 
     /**
-     * POST /api/sibi/application/{id}/person/legal-entity
+     * POST /api/sibi/application/{id}/applicant/legal-entity
      */
     public function storeLegalEntity(HttpRequest $httpRequest, string $requestNumber)
     {
@@ -316,7 +310,7 @@ class PersonController extends ApiController
             $data['person_id'] = $request->person->person_id;
 
             $legal = LegalEntity::updateOrCreate(
-                ['person_id' => $request->person->person_id],
+                ['applicant_id' => $request->person->getKey()],
                 $data
             );
 

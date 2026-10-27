@@ -16,7 +16,7 @@ class UpdateInspectionBenefactionsRequest extends FormRequest
 
             // Ocupación del pisatario
             //  - owner      → se toma al solicitante de la solicitud (datos automáticos)
-            //  - otros      → la persona se busca/crea en `people` y se vincula en `occupants`
+            //  - otros      → el solicitante se busca/crea en `applicants` y se vincula en `occupants`
             'benefactions.*.occupation_type'         => 'nullable|in:owner,non_owner,leased,caretaker,other',
 
             // Datos del ocupante (obligatorios cuando NO es propietario)
@@ -25,7 +25,6 @@ class UpdateInspectionBenefactionsRequest extends FormRequest
             'benefactions.*.owner_first_name'        => 'nullable|string|max:50',
             'benefactions.*.owner_last_name'         => 'nullable|string|max:50',
 
-            // Datos adicionales opcionales para crear la persona en `people`
             'benefactions.*.person'                   => 'nullable|array',
             'benefactions.*.person.marital_status'    => 'nullable|string|max:20',
             'benefactions.*.person.nationality'       => 'nullable|string|max:20',
