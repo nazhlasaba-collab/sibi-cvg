@@ -14,6 +14,7 @@ class ModuleAccess
     protected array $permissions = [
         'request.view'    => ['admin', 'realestate', 'technical'],
         'request.edit'    => ['admin', 'realestate'],
+        'request.delete'  => ['admin'],
 
         'person.view'     => ['admin', 'realestate'],
         'person.edit'     => ['admin', 'realestate'],

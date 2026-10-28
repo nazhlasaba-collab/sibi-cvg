@@ -10,13 +10,21 @@ return new class extends Migration
     public function up(): void
     {
         $this->renameColumn('inspections', 'request_number', 'application_id', true);
-        $this->renameColumn('request_requirements', 'request_number', 'application_id', false);
+        $table = Schema::connection('sibi')->hasTable('application_expedients')
+            ? 'application_expedients'
+            : 'request_requirements';
+
+        $this->renameColumn($table, 'request_number', 'application_id', false);
     }
 
     public function down(): void
     {
         $this->renameColumn('inspections', 'application_id', 'request_number', true);
-        $this->renameColumn('request_requirements', 'application_id', 'request_number', false);
+        $table = Schema::connection('sibi')->hasTable('application_expedients')
+            ? 'application_expedients'
+            : 'request_requirements';
+
+        $this->renameColumn($table, 'application_id', 'request_number', false);
     }
 
     protected function renameColumn(string $table, string $from, string $to, bool $nullOnDelete): void

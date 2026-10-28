@@ -42,6 +42,11 @@ Route::middleware(['auth:sanctum', 'system'])->group(function () {
         Route::get('/application/incomplete', [ApplicationController::class, 'incomplete']);
         Route::get('/application/{id}', [ApplicationController::class, 'show']);
     });
+
+    Route::middleware('module:request.delete')->group(function () {
+        Route::get('/application/deletions/history', [ApplicationController::class, 'deletionHistory']);
+        Route::delete('/application/{id}', [ApplicationController::class, 'destroy']);
+    });
     
     Route::middleware('module:request.edit')->group(function () {
         Route::post('/application', [ApplicationController::class, 'store']);

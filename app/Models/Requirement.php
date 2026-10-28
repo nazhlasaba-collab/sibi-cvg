@@ -41,7 +41,7 @@ class Requirement extends Model
     {
         return $this->belongsToMany(
                 Application::class,
-                'request_requirements',
+                'application_expedients',
                 'requirement_id',
                 'application_id'
             )

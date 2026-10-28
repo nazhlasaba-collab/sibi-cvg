@@ -34,6 +34,8 @@ class InspectionResource extends JsonResource
                 'municipality_code' => $this->cadastralCode->municipality_code,
                 'parish_code'       => $this->cadastralCode->parish_code,
                 'sector_code'       => $this->cadastralCode->sector_code,
+                'ctu_code'          => $this->cadastralCode->ctu_code,
+                'neighborhood_code' => $this->cadastralCode->neighborhood_code,
                 'amb'               => $this->cadastralCode->amb,
                 'manz'              => $this->cadastralCode->manz,
                 'par'               => $this->cadastralCode->par,
@@ -128,8 +130,8 @@ class InspectionResource extends JsonResource
     {
         return [
             'person_id'     => $person->person_id,
-            'tax_id_prefix' => $person->tax_id_prefix,
-            'tax_id'        => $person->tax_id,
+            'cedula_prefix' => $person->cedula_prefix,
+            'cedula'        => $person->cedula,
             'first_name'    => $person->first_name,
             'last_name'     => $person->last_name,
             'person_type'   => $person->person_type,

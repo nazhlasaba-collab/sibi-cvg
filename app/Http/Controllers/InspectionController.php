@@ -20,6 +20,9 @@ use App\Models\OperationalData;
 use App\Models\Applicant;
 use App\Models\Application;
 use App\Models\ApplicationStatus;
+use App\Models\Ctu;
+use App\Models\Neighborhood;
+use App\Models\SectorUd;
 use App\Models\PersonalAccessToken;
 use App\Models\SystemUser;
 use Illuminate\Http\Request as HttpRequest;
@@ -74,6 +77,50 @@ class InspectionController extends ApiController
     {
         return ApplicationStatus::where('application_id', $requestNumber)
             ->where('status_id', 2)->exists();
+    }
+
+    /**
+     * Toma los códigos reales de estado, municipio, parroquia, sector, CTU y barrio.
+     * Estado, municipio y parroquia salen del sector elegido. El CTU sale de la solicitud.
+     */
+    protected function fillCadastralLocationCodes(Inspection $inspection, array $code): array
+    {
+        $sector = SectorUd::with(['parish.municipality.state'])->find($code['sector_id'] ?? null);
+        $parish = $sector?->parish;
+        $municipality = $parish?->municipality;
+        $state = $municipality?->state;
+
+        $code['state_code'] = $this->catalogCode($state, 'cod_state');
+        $code['municipality_code'] = $this->catalogCode($municipality, 'cod_municipality');
+        $code['parish_code'] = $this->catalogCode($parish, 'cod_parish');
+        $code['sector_code'] = $this->catalogCode($sector);
+
+        $neighborhood = ! empty($code['neighborhood_id'])
+            ? Neighborhood::find($code['neighborhood_id'])
+            : null;
+        $code['neighborhood_code'] = $this->catalogCode($neighborhood);
+
+        $application = Application::find($inspection->application_id);
+        $ctu = $application?->ctu_id ? Ctu::find($application->ctu_id) : null;
+        $code['ctu_code'] = $ctu?->partner_code ?: $this->catalogCode($ctu);
+
+        return $code;
+    }
+
+    protected function catalogCode($model, ?string $fallback = null): ?string
+    {
+        if (! $model) {
+            return null;
+        }
+
+        $value = $model->code ?? null;
+        if (($value === null || trim((string) $value) === '') && $fallback) {
+            $value = $model->{$fallback} ?? null;
+        }
+
+        $value = is_string($value) ? trim($value) : $value;
+
+        return ($value === null || $value === '') ? null : (string) $value;
     }
 
     protected function findCadastralCodeConflict(array $code, ?int $excludeInspectionId = null): ?array
@@ -139,8 +186,8 @@ class InspectionController extends ApiController
             }
 
             return [$mainApplicant, [
-                'owner_id_type'    => $mainApplicant->tax_id_prefix,
-                'owner_id_number'  => $mainApplicant->tax_id,
+                'owner_id_type'    => $mainApplicant->cedula_prefix,
+                'owner_id_number'  => $mainApplicant->cedula,
                 'owner_first_name' => $mainApplicant->first_name,
                 'owner_last_name'  => $mainApplicant->last_name,
             ]];
@@ -154,33 +201,36 @@ class InspectionController extends ApiController
         // ---- No propietario / arrendada / al cuido / otra: buscar o crear en `applicants` ----
         $prefix      = strtoupper($b['owner_id_type']);
         $number      = trim($b['owner_id_number']);
-        $applicantId = $prefix . '-' . $number;
+        $cedulaLabel = $prefix . '-' . $number;
 
-        $occupantApplicant = Applicant::find($applicantId);
+        $occupantApplicant = Applicant::query()
+            ->where('cedula_prefix', $prefix)
+            ->where('cedula', $number)
+            ->first();
 
         if (! $occupantApplicant) {
             if (empty($b['owner_first_name']) || empty($b['owner_last_name'])) {
                 throw new \InvalidArgumentException(
-                    "El solicitante {$applicantId} no existe. Indique nombre y apellido para registrarlo."
+                    "El solicitante {$cedulaLabel} no existe. Indique nombre y apellido para registrarlo."
                 );
             }
 
             $extra = array_filter($b['person'] ?? [], fn ($v) => $v !== null && $v !== '');
 
             $occupantApplicant = Applicant::create(array_merge($extra, [
-                'person_id'      => $applicantId,
-                'tax_id_prefix'  => $prefix,
-                'tax_id'         => $number,
+                'cedula_prefix'  => $prefix,
+                'cedula'         => $number,
                 'first_name'     => $b['owner_first_name'],
                 'last_name'      => $b['owner_last_name'],
-                'person_type'    => $prefix === 'J' ? 'J' : 'N',
+                'applicant_type' => $prefix === 'J' ? 'J' : 'N',
                 'application_id' => null,
             ]));
+            $occupantApplicant->refresh();
         }
 
         return [$occupantApplicant, [
-            'owner_id_type'    => $occupantApplicant->tax_id_prefix ?? $prefix,
-            'owner_id_number'  => $occupantApplicant->tax_id ?? $number,
+            'owner_id_type'    => $occupantApplicant->cedula_prefix ?? $prefix,
+            'owner_id_number'  => $occupantApplicant->cedula ?? $number,
             'owner_first_name' => $occupantApplicant->first_name,
             'owner_last_name'  => $occupantApplicant->last_name,
         ]];
@@ -291,6 +341,7 @@ class InspectionController extends ApiController
         if ($err = $this->ensureEditable($inspection, $req)) return $err;
 
         $data = $req->validated();
+        $data['cadastral_code'] = $this->fillCadastralLocationCodes($inspection, $data['cadastral_code']);
         $conflict = $this->findCadastralCodeConflict($data['cadastral_code'], $inspection->id);
         if ($conflict !== null) {
             return $this->returnOne(

@@ -20,7 +20,7 @@ class ApplicantController extends ApiController
     {
         $query = Applicant::query();
 
-        $query = $this->withSearch($query, ['first_name', 'last_name', 'applicant_id', 'tax_id', 'rif']); // applicant_id = cédula en BD
+        $query = $this->withSearch($query, ['first_name', 'last_name', 'applicant_id', 'cedula', 'rif']);
         $query = $this->withSort($query, 'last_name', self::ASC);
 
         $data = $query->paginate($httpRequest->per_page ?? 15);
@@ -59,8 +59,8 @@ class ApplicantController extends ApiController
     {
         $validator = Validator::make($httpRequest->all(), [
             'person_type'       => 'required|in:N,J',
-            'tax_id_prefix'     => 'required|string|max:1',
-            'tax_id'            => 'required|string|max:9',
+            'cedula_prefix'     => 'required|string|max:1',
+            'cedula'            => 'required|string|max:9',
             'rif_prefix'        => 'nullable|string|max:1',
             'rif'               => 'nullable|string|max:15',
             'first_name'        => 'required|string|max:50',
@@ -84,20 +84,16 @@ class ApplicantController extends ApiController
         try {
             $data = $validator->validated();
 
-            $data['tax_id_prefix'] = strtoupper($data['tax_id_prefix']);
-            $data['rif']           = ! empty($data['rif'])        ? $data['rif']                   : null;
-            $data['rif_prefix']    = ! empty($data['rif_prefix']) ? strtoupper($data['rif_prefix']) : null;
+            $data = $this->normalizeApplicantInput($data);
 
-            $applicantId = $data['tax_id_prefix'] . '-' . $data['tax_id'];
-
-            if (Applicant::where('applicant_id', $applicantId)->exists()) {
+            if ($this->applicantExistsByCedula($data['cedula_prefix'], $data['cedula'])) {
                 DB::connection('sibi')->rollBack();
                 return $this->returnOne('Este solicitante ya está registrado.', 409, null);
             }
 
             $data['application_id'] = null;
 
-            $applicant = Applicant::create(array_merge($data, ['person_id' => $applicantId]));
+            $applicant = Applicant::create($data);
 
             DB::connection('sibi')->commit();
 
@@ -135,8 +131,8 @@ class ApplicantController extends ApiController
 
         $validator = Validator::make($httpRequest->all(), [
             'person_type'       => 'required|in:N,J',
-            'tax_id_prefix'     => 'required|string|max:1',
-            'tax_id'            => 'required|string|max:9',
+            'cedula_prefix'     => 'required|string|max:1',
+            'cedula'            => 'required|string|max:9',
             'rif_prefix'        => 'nullable|string|max:1',
             'rif'               => 'nullable|string|max:15',
             'first_name'        => 'required|string|max:50',
@@ -160,11 +156,7 @@ class ApplicantController extends ApiController
         try {
             $data = $validator->validated();
 
-            $data['tax_id_prefix'] = strtoupper($data['tax_id_prefix']);
-            $data['rif']           = ! empty($data['rif'])        ? $data['rif']                   : null;
-            $data['rif_prefix']    = ! empty($data['rif_prefix']) ? strtoupper($data['rif_prefix']) : null;
-
-            $applicantId = $data['tax_id_prefix'] . '-' . $data['tax_id'];
+            $data = $this->normalizeApplicantInput($data);
 
             $yaAsociada = Applicant::where('application_id', $request->id)->exists();
 
@@ -173,7 +165,10 @@ class ApplicantController extends ApiController
                 return $this->returnOne('Este solicitante ya está asociado a esta solicitud.', 409, null);
             }
 
-            $applicant = Applicant::find($applicantId);
+            $applicant = Applicant::query()
+                ->where('cedula_prefix', $data['cedula_prefix'])
+                ->where('cedula', $data['cedula'])
+                ->first();
 
             if ($applicant && $applicant->application_id && $applicant->application_id !== $request->id) {
                 DB::connection('sibi')->rollBack();
@@ -183,7 +178,7 @@ class ApplicantController extends ApiController
             $data['application_id'] = $request->id;
 
             if (! $applicant) {
-                $applicant = Applicant::create(array_merge($data, ['person_id' => $applicantId]));
+                $applicant = Applicant::create($data);
             } else {
                 $applicant->update($data);
             }
@@ -285,9 +280,8 @@ class ApplicantController extends ApiController
 
         $validator = Validator::make($httpRequest->all(), [
             'business_name'           => 'required|string|max:150',
-            'tax_id'                  => 'nullable|string|max:15',
-            'tax_id_prefix'           => 'nullable|string|max:1',
-            'tax_id_number'           => 'nullable|string|max:9',
+            'cedula_prefix'           => 'nullable|string|max:1',
+            'cedula'                  => 'nullable|string|max:15',
             'representative_name'     => 'nullable|string|max:100',
             'representative_id'       => 'nullable|string|max:12',
             'representative_position' => 'nullable|string|max:50',
@@ -307,6 +301,11 @@ class ApplicantController extends ApiController
 
         try {
             $data = $validator->validated();
+
+            if (isset($data['cedula_prefix'])) {
+                $data['cedula_prefix'] = strtoupper($data['cedula_prefix']);
+            }
+
             $data['person_id'] = $request->person->person_id;
 
             $legal = LegalEntity::updateOrCreate(
@@ -331,5 +330,30 @@ class ApplicantController extends ApiController
             DB::connection('sibi')->rollBack();
             return $this->returnOne('Error al registrar los datos jurídicos.', 500, $e->getMessage());
         }
+    }
+
+    protected function normalizeApplicantInput(array $data): array
+    {
+        if (isset($data['cedula_prefix'])) {
+            $data['cedula_prefix'] = strtoupper($data['cedula_prefix']);
+        }
+
+        if (isset($data['person_type'])) {
+            $data['applicant_type'] = $data['person_type'];
+            unset($data['person_type']);
+        }
+
+        $data['rif']        = ! empty($data['rif']) ? $data['rif'] : null;
+        $data['rif_prefix'] = ! empty($data['rif_prefix']) ? strtoupper($data['rif_prefix']) : null;
+
+        return $data;
+    }
+
+    protected function applicantExistsByCedula(string $prefix, string $number): bool
+    {
+        return Applicant::query()
+            ->where('cedula_prefix', strtoupper($prefix))
+            ->where('cedula', $number)
+            ->exists();
     }
 }

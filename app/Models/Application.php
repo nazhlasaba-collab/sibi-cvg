@@ -3,15 +3,40 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Application extends Model
 {
+    use SoftDeletes;
+
     protected $connection = 'sibi';
     protected $table = 'application';
     protected $primaryKey = 'id';
     public $incrementing = false;
     protected $keyType = 'string';
     public $timestamps = false;
+
+    
+    public ?int $deletedByUserId = null;
+
+    public ?string $deletionReason = null;
+
+    protected static function booted(): void
+    {
+        static::deleting(function (Application $application) {
+            if ($application->isForceDeleting()) {
+                return;
+            }
+
+            ApplicationDeletionHistory::create([
+                'application_id'       => $application->id,
+                'payload'              => $application->buildDeletionSnapshot(),
+                'deleted_by_user_id'   => $application->deletedByUserId,
+                'reason'               => $application->deletionReason,
+                'deleted_at'           => now(),
+            ]);
+        });
+    }
 
     protected $fillable = [
         'id',
@@ -46,7 +71,6 @@ class Application extends Model
         return $this->hasOne(Applicant::class, 'application_id', 'id');
     }
 
-    /** @deprecated Alias para el front (misma relación que `applicant`). */
     public function person()
     {
         return $this->applicant();
@@ -101,7 +125,7 @@ class Application extends Model
     {
         return $this->belongsToMany(
                 Requirement::class,
-                'request_requirements',
+                'application_expedients',
                 'application_id',
                 'requirement_id'
             )
@@ -128,7 +152,6 @@ class Application extends Model
         return $this->hasMany(Adjudicator::class, 'application_id', 'id');
     }
 
-    /** @deprecated Alias para el front (adjudicatarios de la solicitud). */
     public function applicants()
     {
         return $this->adjudicators();
@@ -144,7 +167,6 @@ class Application extends Model
         return $this->applicant?->applicant_type ?? 'N';
     }
 
-    /** @deprecated Alias para el front. */
     public function applicantPersonType(): string
     {
         return $this->applicantType();
@@ -184,5 +206,28 @@ class Application extends Model
     public function hasApplicant(): bool
     {
         return $this->applicant()->exists();
+    }
+
+    public function deletionHistories()
+    {
+        return $this->hasMany(ApplicationDeletionHistory::class, 'application_id', 'id');
+    }
+
+    public function buildDeletionSnapshot(): array
+    {
+        $this->loadMissing([
+            'person.legalEntity',
+            'applicationType',
+            'regularizationType',
+            'adjudication',
+            'currentStatus.status',
+        ]);
+
+        return [
+            'application' => $this->toArray(),
+            'applicant'   => $this->person?->toArray(),
+            'legal_entity' => $this->person?->legalEntity?->toArray(),
+            'status'      => $this->currentStatus?->toArray(),
+        ];
     }
 }

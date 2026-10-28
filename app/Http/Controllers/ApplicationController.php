@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Application;
+use App\Models\ApplicationDeletionHistory;
 use App\Models\Ctu;
 use App\Models\Adjudication;
 use App\Models\ApplicationStatus;
@@ -47,7 +48,7 @@ class ApplicationController extends ApiController
        
         if ($httpRequest->filled('cedula')) {
             $query->whereHas('person', function ($q) use ($httpRequest) {
-                $q->where('tax_id', 'like', '%' . $httpRequest->cedula . '%');
+                $q->where('cedula', 'like', '%' . $httpRequest->cedula . '%');
             });
         }
 
@@ -274,9 +275,62 @@ class ApplicationController extends ApiController
         return $this->returnOne('Solicitud actualizada correctamente.', 200, $fresh);
     }
 
-    public function destroy(string $requestNumber)
+    /**
+     * DELETE /api/sibi/application/{id}
+     * Soft delete + registro en application_deletion_histories.
+     */
+    public function destroy(HttpRequest $httpRequest, string $requestNumber)
     {
-        return $this->returnOne('Las solicitudes no pueden eliminarse.', 403, null);
+        $application = Application::find($requestNumber);
+
+        if (! $application) {
+            return $this->returnOne('Solicitud no encontrada.', 404, null);
+        }
+
+        $validator = Validator::make($httpRequest->all(), [
+            'reason' => 'nullable|string|max:500',
+        ]);
+
+        if ($validator->fails()) {
+            return $this->returnOne('Errores de validación.', 422, $validator->errors());
+        }
+
+        DB::connection('sibi')->beginTransaction();
+
+        try {
+            $application->deletedByUserId = $this->authenticatedSystemUserId($httpRequest);
+            $application->deletionReason = $validator->validated()['reason'] ?? null;
+            $application->delete();
+
+            DB::connection('sibi')->commit();
+
+            $deletedAt = Application::withTrashed()->find($requestNumber)?->deleted_at;
+
+            return $this->returnOne('Solicitud eliminada correctamente.', 200, [
+                'application_id' => $requestNumber,
+                'deleted_at'     => $deletedAt,
+            ]);
+        } catch (\Throwable $e) {
+            DB::connection('sibi')->rollBack();
+
+            return $this->returnOne('Error al eliminar la solicitud.', 500, $e->getMessage());
+        }
+    }
+
+    /**
+     * GET /api/sibi/application/deletions/history
+     */
+    public function deletionHistory(HttpRequest $httpRequest)
+    {
+        $query = ApplicationDeletionHistory::query()->orderByDesc('deleted_at');
+
+        if ($httpRequest->filled('application_id')) {
+            $query->where('application_id', 'ilike', '%' . $httpRequest->application_id . '%');
+        }
+
+        $data = $query->paginate($httpRequest->per_page ?? 20);
+
+        return $this->returnOne('Historial de solicitudes eliminadas.', 200, $data);
     }
 
     protected function generateRequestNumber(string $type = 'urban'): string
@@ -386,18 +440,75 @@ class ApplicationController extends ApiController
         }
 
         $states = State::whereIn('id', $collection->pluck('state_id')->filter()->unique())
-            ->pluck('name', 'id');
+            ->get(['id', 'name', 'code', 'cod_state'])
+            ->keyBy('id');
 
         $municipalities = Municipality::whereIn('id', $collection->pluck('municipality_id')->filter()->unique())
-            ->pluck('name', 'id');
+            ->get(['id', 'name', 'code', 'cod_municipality'])
+            ->keyBy('id');
 
         $parishes = Parish::whereIn('id', $collection->pluck('parish_id')->filter()->unique())
-            ->pluck('name', 'id');
+            ->get(['id', 'name', 'code', 'cod_parish'])
+            ->keyBy('id');
 
-        $collection->transform(function ($item) use ($states, $municipalities, $parishes) {
-            $item->state_name = $states[$item->state_id] ?? null;
-            $item->municipality_name = $municipalities[$item->municipality_id] ?? null;
-            $item->parish_name = $parishes[$item->parish_id] ?? null;
+        $sectors = SectorUd::whereIn('id', $collection->pluck('sector_id')->filter()->unique())
+            ->get(['id', 'code', 'name'])
+            ->keyBy('id');
+
+        $ctus = Ctu::whereIn('id', $collection->pluck('ctu_id')->filter()->unique())
+            ->get(['id', 'partner_code', 'name'])
+            ->keyBy('id');
+
+        $collection->transform(function ($item) use ($states, $municipalities, $parishes, $sectors, $ctus) {
+            $state = $states->get($item->state_id);
+            $municipality = $municipalities->get($item->municipality_id);
+            $parish = $parishes->get($item->parish_id);
+            $sector = $sectors->get($item->sector_id);
+            $ctu = $ctus->get($item->ctu_id);
+
+            $item->state_name = $state->name ?? null;
+            $item->municipality_name = $municipality->name ?? null;
+            $item->parish_name = $parish->name ?? null;
+
+            $item->unsetRelation('state');
+            $item->unsetRelation('municipality');
+            $item->unsetRelation('parish');
+            $item->unsetRelation('sectorUd');
+            $item->unsetRelation('ctu');
+
+            $item->setAttribute('state', $state ? [
+                'id'   => $state->id,
+                'code' => $state->code ?: $state->cod_state,
+                'name' => $state->name,
+            ] : null);
+
+            $item->setAttribute('municipality', $municipality ? [
+                'id'   => $municipality->id,
+                'code' => $municipality->code ?: $municipality->cod_municipality,
+                'name' => $municipality->name,
+            ] : null);
+
+            $item->setAttribute('parish', $parish ? [
+                'id'   => $parish->id,
+                'code' => $parish->code ?: $parish->cod_parish,
+                'name' => $parish->name,
+            ] : null);
+
+            $item->setAttribute('sector', $sector ? [
+                'id'   => $sector->id,
+                'code' => $sector->code,
+                'name' => $sector->name,
+            ] : null);
+
+            $item->setAttribute('ctu', $ctu ? [
+                'id'   => $ctu->id,
+                'code' => $ctu->partner_code,
+                'name' => $ctu->name,
+            ] : null);
+
+            $item->syncOriginalAttributes([
+                'state', 'municipality', 'parish', 'sector', 'ctu',
+            ]);
 
             return $item;
         });

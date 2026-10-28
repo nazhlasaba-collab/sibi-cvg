@@ -15,6 +15,7 @@ class CadastralCode extends Model
         'amb', 'manz', 'par', 'sbp', 'niv', 'und',
         'inspection_id', 'sector_id', 'neighborhood_id',
         'state_code', 'municipality_code', 'parish_code', 'sector_code',
+        'ctu_code', 'neighborhood_code',
     ];
 
     public function inspection()

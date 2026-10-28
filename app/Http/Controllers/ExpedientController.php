@@ -180,7 +180,7 @@ class ExpedientController extends Controller
             'complied_ids'        => $complied->values(),
             'missing_ids'         => $mandatory->diff($complied)->values(),
             'has_all_mandatory'   => $request->hasAllMandatoryRequirements(),
-            'rows_in_pivot'       => DB::connection('sibi')->table('request_requirements')
+            'rows_in_pivot'       => DB::connection('sibi')->table('application_expedients')
                                         ->where('application_id', $requestNumber)
                                         ->orderBy('requirement_id')
                                         ->get(['requirement_id', 'application_id', 'user_id']),

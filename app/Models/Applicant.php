@@ -9,8 +9,8 @@ class Applicant extends Model
     protected $connection = 'sibi';
     protected $table      = 'applicants';
     protected $primaryKey = 'applicant_id';
-    public    $incrementing = false;
-    protected $keyType    = 'string';
+    public    $incrementing = true;
+    protected $keyType    = 'int';
     public    $timestamps = false;
 
     protected $hidden = [
@@ -37,8 +37,8 @@ class Applicant extends Model
         'gender',
         'birth_date',
         'user_id',
-        'tax_id_prefix',
-        'tax_id',
+        'cedula_prefix',
+        'cedula',
         'rif_prefix',
         'rif',
         'applicant_type',
@@ -52,7 +52,9 @@ class Applicant extends Model
 
     public function getPersonIdAttribute(): ?string
     {
-        return $this->attributes['applicant_id'] ?? null;
+        return isset($this->attributes['applicant_id'])
+            ? (string) $this->attributes['applicant_id']
+            : null;
     }
 
     public function setPersonIdAttribute(?string $value): void

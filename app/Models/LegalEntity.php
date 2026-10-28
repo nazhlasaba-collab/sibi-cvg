@@ -22,9 +22,8 @@ class LegalEntity extends Model
         'applicant_id',
         'person_id',
         'business_name',
-        'tax_id',
-        'tax_id_prefix',
-        'tax_id_number',
+        'cedula',
+        'cedula_prefix',
         'representative_name',
         'representative_id',
         'representative_position',
@@ -45,7 +44,9 @@ class LegalEntity extends Model
 
     public function getPersonIdAttribute(): ?string
     {
-        return $this->attributes['applicant_id'] ?? null;
+        return isset($this->attributes['applicant_id'])
+            ? (string) $this->attributes['applicant_id']
+            : null;
     }
 
     public function setPersonIdAttribute(?string $value): void
