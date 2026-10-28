@@ -7,10 +7,7 @@ use Illuminate\Support\Facades\DB;
 
 class CtuSectorSeeder extends Seeder
 {
-    /**
-     * Vincula CTU (sibi.ctus) con sectores UD (ambiente.sectors).
-     * Los sector_id deben existir en ambiente; si no, se omiten con aviso.
-     */
+    
     public function run(): void
     {
         $links = [
