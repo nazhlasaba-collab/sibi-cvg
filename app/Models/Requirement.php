@@ -18,11 +18,12 @@ class Requirement extends Model
         'person_type',
     ];
 
-    protected $fillable = ['description', 'applicant_type', 'person_type', 'is_required'];
+    protected $fillable = ['description', 'applicant_type', 'person_type', 'is_required', 'is_active'];
 
     protected $casts = [
         'id'          => 'integer',
         'is_required' => 'string',
+        'is_active'   => 'boolean',
     ];
 
     public function getPersonTypeAttribute(): ?string

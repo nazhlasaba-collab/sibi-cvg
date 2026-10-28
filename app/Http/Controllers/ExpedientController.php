@@ -38,6 +38,7 @@ class ExpedientController extends Controller
                 'person_label'     => $r->person_type_label,
                 'is_required'      => $r->is_required,
                 'is_required_bool' => $r->is_required_bool,
+                'is_active'        => $r->is_active,
             ])
         );
     }

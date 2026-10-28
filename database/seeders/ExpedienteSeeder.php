@@ -30,14 +30,22 @@ class ExpedienteSeeder extends Seeder
             ['id' => 12, 'type' => 'J', 'is_required' => 'S', 'description' => 'Fotocopia de la cedula de identidad del representante legal del comercio, industria o cooperativa   (*)'],
         ];
 
+        $hasActive = Schema::connection('sibi')->hasColumn('requirements', 'is_active');
+
         foreach ($requirements as $req) {
+            $values = [
+                'description' => $req['description'],
+                $typeColumn   => $req['type'],
+                'is_required' => $req['is_required'],
+            ];
+
+            if ($hasActive) {
+                $values['is_active'] = true;
+            }
+
             DB::connection('sibi')->table('requirements')->updateOrInsert(
                 ['id' => $req['id']],
-                [
-                    'description'  => $req['description'],
-                    $typeColumn      => $req['type'],
-                    'is_required'    => $req['is_required'],
-                ]
+                $values
             );
         }
 
