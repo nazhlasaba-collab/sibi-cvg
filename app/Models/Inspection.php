@@ -25,9 +25,9 @@ class Inspection extends Model
     ];
 
     protected $casts = [
-        'inspection_date' => 'date',
-        'start_date'      => 'date',
-        'end_date'        => 'date',
+        'inspection_date' => 'date:Y-m-d',
+        'start_date'      => 'date:Y-m-d',
+        'end_date'        => 'date:Y-m-d',
         'status'          => InspectionStatusEnum::class,
     ];
 

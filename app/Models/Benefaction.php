@@ -26,7 +26,7 @@ class Benefaction extends Model
     ];
 
     protected $casts = [
-        'registry_date' => 'date',
+        'registry_date' => 'date:Y-m-d',
     ];
 
     public function inspection()

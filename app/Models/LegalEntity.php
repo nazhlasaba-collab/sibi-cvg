@@ -38,7 +38,7 @@ class LegalEntity extends Model
     ];
 
     protected $casts = [
-        'incorporation_date' => 'date',
+        'incorporation_date' => 'date:Y-m-d',
         'is_active'          => 'boolean',
     ];
 

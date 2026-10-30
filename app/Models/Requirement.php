@@ -18,7 +18,13 @@ class Requirement extends Model
         'person_type',
     ];
 
-    protected $fillable = ['description', 'applicant_type', 'person_type', 'is_required', 'is_active'];
+    protected $fillable = [
+        'description',
+        'applicant_type',
+        'person_type',
+        'is_required',
+        'is_active',
+    ];
 
     protected $casts = [
         'id'          => 'integer',
@@ -54,6 +60,11 @@ class Requirement extends Model
         return $query->where('is_required', 'S');
     }
 
+    public function scopeActive($query)
+    {
+        return $query->where('is_active', true);
+    }
+
     public function scopeForApplicantType($query, string $applicantType)
     {
         return $query->whereIn('applicant_type', [$applicantType, 'T']);
@@ -80,7 +91,7 @@ class Requirement extends Model
         };
     }
 
-    /** @deprecated Alias para el front. */
+    
     public function getPersonTypeLabelAttribute(): string
     {
         return $this->applicant_type_label;

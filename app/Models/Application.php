@@ -21,6 +21,29 @@ class Application extends Model
 
     public ?string $deletionReason = null;
 
+    /** Campos que solo existen en la respuesta del API. */
+    public const PRESENTATION_ATTRIBUTES = [
+        'state',
+        'municipality',
+        'parish',
+        'sector',
+        'ctu',
+        'state_name',
+        'municipality_name',
+        'parish_name',
+    ];
+
+    public function getDirty()
+    {
+        $dirty = parent::getDirty();
+
+        foreach (self::PRESENTATION_ATTRIBUTES as $attribute) {
+            unset($dirty[$attribute]);
+        }
+
+        return $dirty;
+    }
+
     protected static function booted(): void
     {
         static::deleting(function (Application $application) {
@@ -61,9 +84,9 @@ class Application extends Model
     ];
 
     protected $casts = [
-        'date'                    => 'date',
-        'registration_start_date' => 'date',
-        'registration_end_date'   => 'date',
+        'date'                    => 'date:Y-m-d',
+        'registration_start_date' => 'date:Y-m-d',
+        'registration_end_date'   => 'date:Y-m-d',
     ];
 
     public function applicant()

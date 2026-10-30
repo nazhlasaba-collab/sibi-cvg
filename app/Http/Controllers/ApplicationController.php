@@ -506,9 +506,7 @@ class ApplicationController extends ApiController
                 'name' => $ctu->name,
             ] : null);
 
-            $item->syncOriginalAttributes([
-                'state', 'municipality', 'parish', 'sector', 'ctu',
-            ]);
+            $item->syncOriginalAttributes(Application::PRESENTATION_ATTRIBUTES);
 
             return $item;
         });

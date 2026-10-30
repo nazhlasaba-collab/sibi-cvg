@@ -11,7 +11,7 @@ class Ctu extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'partner_code', 'name', 'representative_name', 'representative_id',
+        'partner_code', 'name', 'representative_name', 'representative_id_prefix', 'representative_id',
         'position', 'phone', 'purchase_area', 'reserve_amount', 'initial_payment',
         'discount', 'installment_count', 'registration_number', 'protocol',
         'office', 'year', 'registration_date', 'registration_order', 'quarter',
