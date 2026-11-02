@@ -7,12 +7,14 @@ use App\Http\Requests\StoreInspectionRequest;
 use App\Http\Requests\UpdateInspectionBasicInfoRequest;
 use App\Http\Requests\UpdateInspectionBenefactionsRequest;
 use App\Http\Requests\UpdateInspectionBoundariesRequest;
+use App\Http\Requests\UpdateInspectionImprovementsRequest;
 use App\Http\Requests\UpdateInspectionLandDataRequest;
 use App\Http\Requests\UpdateInspectionOperationalDataRequest;
 use App\Http\Resources\InspectionResource;
 use App\Models\Benefaction;
 use App\Models\Boundary;
 use App\Models\CadastralCode;
+use App\Models\Improvement;
 use App\Models\Inspection;
 use App\Models\LandData;
 use App\Models\Occupant;
@@ -24,7 +26,10 @@ use App\Models\Ctu;
 use App\Models\Neighborhood;
 use App\Models\SectorUd;
 use App\Models\PersonalAccessToken;
+use App\Models\Coordinator;
 use App\Models\SystemUser;
+use App\Models\Technician;
+use App\Models\User;
 use Illuminate\Http\Request as HttpRequest;
 use Illuminate\Support\Facades\DB;
 
@@ -38,7 +43,7 @@ class InspectionController extends ApiController
     {
         if ($inspection->isCulminada() && ! $this->actorIsAdmin($request)) {
             return $this->returnOne(
-                'Solo un administrador puede modificar una inspección culminada.',
+                'No posee los permisos para realizar esta acción.',
                 403, null
             );
         }
@@ -73,9 +78,9 @@ class InspectionController extends ApiController
         return $this->actorSystemUser($request)?->hasRole('admin') ?? false;
     }
 
-    protected function requestIsApproved(string $requestNumber): bool
+    protected function applicationIsApproved(string $applicationId): bool
     {
-        return ApplicationStatus::where('application_id', $requestNumber)
+        return ApplicationStatus::where('application_id', $applicationId)
             ->where('status_id', 2)->exists();
     }
 
@@ -125,17 +130,12 @@ class InspectionController extends ApiController
 
     protected function findCadastralCodeConflict(array $code, ?int $excludeInspectionId = null): ?array
     {
-        $query = CadastralCode::query()
-            ->where('state_code',        $code['state_code'] ?? null)
-            ->where('municipality_code', $code['municipality_code'] ?? null)
-            ->where('parish_code',       $code['parish_code'] ?? null)
-            ->where('sector_code',       $code['sector_code'] ?? null)
-            ->where('amb',  $code['amb']  ?? null)
-            ->where('manz', $code['manz'] ?? null)
-            ->where('par',  $code['par']  ?? null)
-            ->where('sbp',  $code['sbp']  ?? null)
-            ->where('niv',  $code['niv']  ?? null)
-            ->where('und',  $code['und']  ?? null);
+        $parcel = trim((string) ($code['par'] ?? ''));
+        if ($parcel === '') {
+            return null;
+        }
+
+        $query = CadastralCode::query()->where('par', $parcel);
 
         if ($excludeInspectionId !== null) {
             $query->where('inspection_id', '!=', $excludeInspectionId);
@@ -156,7 +156,7 @@ class InspectionController extends ApiController
     protected function loadInspection(int $id): ?Inspection
     {
         return Inspection::with([
-            'request.person', 'cadastralCode', 'boundary', 'landData',
+            'application.person', 'application.ctu', 'cadastralCode', 'boundary', 'improvements.occupant.applicant', 'landData',
             'operationalData.technician', 'operationalData.coordinator',
             'benefactions.occupants.person',
         ])->find($id);
@@ -236,6 +236,86 @@ class InspectionController extends ApiController
         ]];
     }
 
+    /**
+     * Propietario: el solicitante de la solicitud.
+     * No propietario, arrendada, al cuido u otra: un ocupante en `applicants`.
+     * Nombre y nacionalidad se guardan en esa persona, no en la bienhechuría.
+     */
+    protected function resolveImprovementOccupant(array $row, ?Applicant $solicitante): Applicant
+    {
+        if (($row['occupant_occupation'] ?? null) === Improvement::OWNER) {
+            if (! $solicitante) {
+                throw new \InvalidArgumentException(
+                    'La solicitud no tiene solicitante; no se puede marcar al pisatario como propietario.'
+                );
+            }
+
+            return $solicitante;
+        }
+
+        $payload = array_filter($row['applicant'] ?? [], fn ($value) => $value !== null && $value !== '');
+
+        if (! empty($row['applicant_id'])) {
+            $occupant = Applicant::find($row['applicant_id']);
+            if (! $occupant) {
+                throw new \InvalidArgumentException('El ocupante indicado no existe.');
+            }
+
+            if ($payload !== []) {
+                $occupant->update($payload);
+            }
+
+            return $occupant;
+        }
+
+        $prefix = strtoupper((string) ($payload['cedula_prefix'] ?? ''));
+        $number = trim((string) ($payload['cedula'] ?? ''));
+
+        if ($prefix === '' || $number === '') {
+            throw new \InvalidArgumentException(
+                'Indique la cédula del ocupante, o su applicant_id si ya está registrado.'
+            );
+        }
+
+        $occupant = Applicant::query()
+            ->where('cedula_prefix', $prefix)
+            ->where('cedula', $number)
+            ->first();
+
+        if (! $occupant && (empty($payload['first_name']) || empty($payload['last_name']))) {
+            throw new \InvalidArgumentException(
+                "El ocupante {$prefix}-{$number} no existe. Indique nombre y apellido para registrarlo."
+            );
+        }
+
+        $payload['cedula_prefix'] = $prefix;
+        $payload['cedula'] = $number;
+        if (isset($payload['person_type'])) {
+            $payload['applicant_type'] = $payload['person_type'];
+        } elseif (! $occupant) {
+            $payload['applicant_type'] = $prefix === 'J' ? 'J' : 'N';
+        }
+        unset($payload['person_type']);
+
+        if (! $occupant) {
+            $payload['application_id'] = null;
+            return Applicant::create($payload);
+        }
+
+        $occupant->update($payload);
+
+        return $occupant;
+    }
+
+    /** Deja una sola fila en `occupants` para esta bienhechuría. */
+    protected function syncImprovementOccupant(Improvement $improvement, Applicant $occupant): void
+    {
+        Occupant::updateOrCreate(
+            ['improvement_id' => $improvement->id],
+            ['applicant_id' => $occupant->getKey()]
+        );
+    }
+
     /** Deja a `$occupantApplicant` como único ocupante de la bienhechuría (o ninguno si es null). */
     protected function syncOccupant(Benefaction $benefaction, ?Applicant $occupantApplicant): void
     {
@@ -250,7 +330,7 @@ class InspectionController extends ApiController
 
         Occupant::firstOrCreate([
             'benefaction_id' => $benefaction->id,
-            'person_id'      => $occupantApplicant->person_id,
+            'applicant_id'   => $occupantApplicant->getKey(),
         ]);
     }
 
@@ -259,17 +339,17 @@ class InspectionController extends ApiController
      ============================================================ */
 
     /** GET /sibi/application/{id}/inspections */
-    public function indexByRequest(string $requestNumber)
+    public function indexByApplication(string $applicationId)
     {
-        $request = Application::find($requestNumber);
-        if (! $request) return $this->returnOne('Solicitud no encontrada.', 404, null);
+        $application = Application::find($applicationId);
+        if (! $application) return $this->returnOne('Solicitud no encontrada.', 404, null);
 
         $inspections = Inspection::with([
-                'request.person', 'cadastralCode', 'boundary', 'landData',
+                'application.person', 'application.ctu', 'cadastralCode', 'boundary', 'improvements.occupant.applicant', 'landData',
                 'operationalData.technician', 'operationalData.coordinator',
                 'benefactions.occupants.person',
             ])
-            ->where('application_id', $requestNumber)
+            ->where('application_id', $applicationId)
             ->orderBy('id')->get();
 
         return $this->returnOne('Inspecciones obtenidas.', 200,
@@ -287,18 +367,18 @@ class InspectionController extends ApiController
     }
 
     /** POST /sibi/application/{id}/inspections */
-    public function storeForRequest(StoreInspectionRequest $httpRequest, string $requestNumber)
+    public function storeForApplication(StoreInspectionRequest $httpRequest, string $applicationId)
     {
-        $request = Application::find($requestNumber);
-        if (! $request) return $this->returnOne('Solicitud no encontrada.', 404, null);
+        $application = Application::find($applicationId);
+        if (! $application) return $this->returnOne('Solicitud no encontrada.', 404, null);
 
-        if (! $this->requestIsApproved($requestNumber)) {
+        if (! $this->applicationIsApproved($applicationId)) {
             return $this->returnOne(
                 'No se puede registrar una inspección: la solicitud no está en estado "Solicitud Aprobada".',
                 422, null);
         }
 
-        $active = Inspection::activeInspectionFor($requestNumber);
+        $active = Inspection::activeInspectionFor($applicationId);
         if ($active) {
             return $this->returnOne(
                 "Debe culminar la inspección #{$active->id} antes de crear una nueva.",
@@ -310,7 +390,7 @@ class InspectionController extends ApiController
 
         try {
             $inspection = Inspection::create([
-                'application_id'  => $requestNumber,
+                'application_id'  => $applicationId,
                 'inspection_date' => $data['inspection_date'],
                 'observations'    => $data['observations'] ?? null,
                 'start_date'      => $data['start_date'] ?? null,
@@ -319,7 +399,7 @@ class InspectionController extends ApiController
                 'user_id'         => $data['user_id'] ?? auth()->id(),
             ]);
 
-            ApplicationStatus::record($requestNumber, 3, 'Inspección iniciada.');
+            ApplicationStatus::record($applicationId, 3, 'Inspección iniciada.');
 
             DB::connection('sibi')->commit();
 
@@ -341,11 +421,12 @@ class InspectionController extends ApiController
         if ($err = $this->ensureEditable($inspection, $req)) return $err;
 
         $data = $req->validated();
+        $data['cadastral_code']['par'] = trim((string) ($data['cadastral_code']['par'] ?? ''));
         $data['cadastral_code'] = $this->fillCadastralLocationCodes($inspection, $data['cadastral_code']);
         $conflict = $this->findCadastralCodeConflict($data['cadastral_code'], $inspection->id);
         if ($conflict !== null) {
             return $this->returnOne(
-                "El código catastral ya está registrado en la solicitud {$conflict['application_id']} (inspección #{$conflict['inspection_id']}).",
+                "La parcela {$data['cadastral_code']['par']} ya está registrada en la solicitud {$conflict['application_id']} (inspección #{$conflict['inspection_id']}).",
                 422, $conflict);
         }
 
@@ -390,15 +471,70 @@ class InspectionController extends ApiController
         }
     }
 
+    /** POST /api/v1/inspections/{id}/improvements — después de linderos */
+    public function updateImprovements(UpdateInspectionImprovementsRequest $req, int $id)
+    {
+        $inspection = Inspection::with('application.person')->find($id);
+        if (! $inspection) return $this->returnOne('Inspección no encontrada.', 404, null);
+        if ($err = $this->ensureEditable($inspection, $req)) return $err;
+
+        if (! Boundary::where('inspection_id', $inspection->id)->exists()) {
+            return $this->returnOne('Debe registrar los linderos antes de las bienhechurías.', 422, null);
+        }
+
+        $rows = $req->validated()['improvements'];
+        $solicitante = $inspection->application?->person;
+
+        DB::connection('sibi')->beginTransaction();
+        try {
+            $idsToKeep = collect($rows)->pluck('id')->filter()->all();
+            Improvement::where('inspection_id', $inspection->id)
+                ->when($idsToKeep !== [], fn ($q) => $q->whereNotIn('id', $idsToKeep))
+                ->delete();
+
+            foreach ($rows as $row) {
+                $occupant = $this->resolveImprovementOccupant($row, $solicitante);
+
+                $attrs = collect($row)->except(['id', 'applicant', 'applicant_id'])->all();
+                $attrs['inspection_id'] = $inspection->id;
+                $attrs['applicant_id'] = $occupant->getKey();
+
+                $improvement = ! empty($row['id'])
+                    ? Improvement::where('inspection_id', $inspection->id)->find($row['id'])
+                    : null;
+
+                if ($improvement) {
+                    $improvement->update($attrs);
+                } else {
+                    $improvement = Improvement::create($attrs);
+                }
+
+                $this->syncImprovementOccupant($improvement, $occupant);
+            }
+
+            DB::connection('sibi')->commit();
+            return $this->returnOne('Bienhechurías actualizadas.', 200,
+                new InspectionResource($this->loadInspection($inspection->id)));
+
+        } catch (\InvalidArgumentException $e) {
+            DB::connection('sibi')->rollBack();
+            return $this->returnOne($e->getMessage(), 422, null);
+
+        } catch (\Throwable $e) {
+            DB::connection('sibi')->rollBack();
+            return $this->returnOne('Error al actualizar bienhechurías.', 500, $e->getMessage());
+        }
+    }
+
     /** PUT /sibi/inspections/{id}/benefactions */
     public function updateBenefactions(UpdateInspectionBenefactionsRequest $req, int $id)
     {
-        $inspection = Inspection::with('request.person')->find($id);
+        $inspection = Inspection::with('application.person')->find($id);
         if (! $inspection) return $this->returnOne('Inspección no encontrada.', 404, null);
         if ($err = $this->ensureEditable($inspection, $req)) return $err;
 
         $benefactions = $req->validated()['benefactions'];
-        $applicant    = $inspection->request?->person;
+        $applicant    = $inspection->application?->person;
 
         DB::connection('sibi')->beginTransaction();
         try {
@@ -451,6 +587,10 @@ class InspectionController extends ApiController
         if (! $inspection) return $this->returnOne('Inspección no encontrada.', 404, null);
         if ($err = $this->ensureEditable($inspection, $req)) return $err;
 
+        if (! Improvement::where('inspection_id', $inspection->id)->exists()) {
+            return $this->returnOne('Debe registrar las bienhechurías antes de los datos del terreno.', 422, null);
+        }
+
         DB::connection('sibi')->beginTransaction();
         try {
             LandData::updateOrCreate(
@@ -468,6 +608,69 @@ class InspectionController extends ApiController
         }
     }
 
+    /**
+     * Copia el nombre del usuario de ambiente. Si ese usuario o el técnico se elimina,
+     * el id queda nulo y el texto sigue en la inspección.
+     */
+    protected function snapshotStaffNames(array $data): array
+    {
+        if (! empty($data['technician_id'])) {
+            $technician = Technician::find($data['technician_id']);
+            $data['technician_name'] = $this->staffDisplayName($technician);
+        }
+
+        if (! empty($data['coordinator_id'])) {
+            $coordinator = Coordinator::find($data['coordinator_id']);
+            $data['coordinator_name'] = $this->staffDisplayName($coordinator);
+        }
+
+        return $data;
+    }
+
+    /**
+     * El nombre es el del ocupante de la bienhechuría.
+     * La cédula se lee del applicant ligado a ese ocupante.
+     */
+    protected function occupantIdentity(Inspection $inspection): array
+    {
+        $occupant = Occupant::query()
+            ->whereHas('improvement', fn ($query) => $query->where('inspection_id', $inspection->id))
+            ->with('applicant')
+            ->orderBy('id')
+            ->first();
+
+        $applicant = $occupant?->applicant;
+        if (! $applicant) {
+            throw new \InvalidArgumentException(
+                'Debe registrar el ocupante de la bienhechuría antes de los datos operativos.'
+            );
+        }
+
+        $name = trim(implode(' ', array_filter([
+            $applicant->first_name,
+            $applicant->last_name,
+        ])));
+
+        $cedula = trim((string) $applicant->cedula);
+
+        return [
+            'occupant_full_name' => $name !== '' ? $name : null,
+            'occupant_id_number' => $cedula !== '' ? $cedula : null,
+        ];
+    }
+
+    protected function staffDisplayName(Technician|Coordinator|null $staff): ?string
+    {
+        if (! $staff) {
+            return null;
+        }
+
+        $user = $staff->user_id ? User::find($staff->user_id) : null;
+        $name = trim((string) ($user?->fullname ?: $user?->name ?: $staff->name));
+
+        return $name !== '' ? $name : null;
+    }
+
     /** POST /api/v1/inspections/{id}/operational-data — el estado lo elige el usuario */
     public function updateOperationalData(UpdateInspectionOperationalDataRequest $req, int $id)
     {
@@ -477,7 +680,14 @@ class InspectionController extends ApiController
 
         $data   = $req->validated();
         $status = InspectionStatusEnum::fromValue($data['status']);
-        unset($data['status']);
+        unset($data['status'], $data['occupant_full_name'], $data['occupant_id_number']);
+        $data = $this->snapshotStaffNames($data);
+
+        try {
+            $data = array_merge($data, $this->occupantIdentity($inspection));
+        } catch (\InvalidArgumentException $e) {
+            return $this->returnOne($e->getMessage(), 422, null);
+        }
 
         DB::connection('sibi')->beginTransaction();
         try {
@@ -547,13 +757,14 @@ class InspectionController extends ApiController
         if (! $inspection) return $this->returnOne('Inspección no encontrada.', 404, null);
 
         if (! $this->actorIsAdmin($req)) {
-            return $this->returnOne('Solo un administrador puede eliminar inspecciones.', 403, null);
+            return $this->returnOne('No posee los permisos para realizar esta acción.', 403, null);
         }
 
         DB::connection('sibi')->beginTransaction();
         try {
             CadastralCode::where('inspection_id', $id)->delete();
             Boundary::where('inspection_id', $id)->delete();
+            Improvement::where('inspection_id', $id)->delete();
             LandData::where('inspection_id', $id)->delete();
             OperationalData::where('inspection_id', $id)->delete();
 

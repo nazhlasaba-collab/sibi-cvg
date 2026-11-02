@@ -67,24 +67,24 @@ class ExpedientController extends ApiController
     /**
      * POST /api/v1/expedients/{id}
      */
-    public function store(HttpRequest $http, string $requestNumber)
+    public function store(HttpRequest $http, string $applicationId)
     {
         try {
-            $request = Application::findOrFail($requestNumber);
+            $application = Application::findOrFail($applicationId);
 
-            if (!$request->hasApplicant()) {
+            if (!$application->hasApplicant()) {
                 return $this->returnOne('No se puede crear expediente sin solicitante.', 422, null);
             }
 
-            $this->syncMarkedRequirements($request, $http->input('requirements', []), $this->markerUserId($http));
-            $this->evaluateStatus($request);
-            $request->refresh();
+            $this->syncMarkedRequirements($application, $http->input('requirements', []), $this->markerUserId($http));
+            $this->evaluateStatus($application);
+            $application->refresh();
 
             $data = [
-                'application_id' => $request->id,
-                'status'         => $request->currentStatus?->status?->name,
-                'can_approve'    => $request->hasAllMandatoryRequirements(),
-                'requirements'   => $this->getAllRequirementsStatus($request), // <-- TODOS LOS REQUISITOS
+                'application_id' => $application->id,
+                'status'         => $application->currentStatus?->status?->name,
+                'can_approve'    => $application->hasAllMandatoryRequirements(),
+                'requirements'   => $this->getAllRequirementsStatus($application), // <-- TODOS LOS REQUISITOS
             ];
 
             return $this->returnOne('Expediente creado correctamente.', 201, $data);
@@ -99,26 +99,26 @@ class ExpedientController extends ApiController
     /**
      * PUT /api/v1/expedients/{id}/requirements
      */
-    public function updateRequirements(HttpRequest $http, string $requestNumber)
+    public function updateRequirements(HttpRequest $http, string $applicationId)
     {
         try {
-            $request = Application::findOrFail($requestNumber);
+            $application = Application::findOrFail($applicationId);
 
-            $this->syncMarkedRequirements($request, $http->input('requirements', []), $this->markerUserId($http));
+            $this->syncMarkedRequirements($application, $http->input('requirements', []), $this->markerUserId($http));
 
-            $before = $request->currentStatus?->status?->name;
-            $this->evaluateStatus($request);
-            $request->refresh();
-            $after = $request->currentStatus?->status?->name;
+            $before = $application->currentStatus?->status?->name;
+            $this->evaluateStatus($application);
+            $application->refresh();
+            $after = $application->currentStatus?->status?->name;
 
             $data = [
-                'application_id' => $request->id,
+                'application_id' => $application->id,
                 'status_before'  => $before,
                 'status'         => $after,
                 'status_changed' => $before !== $after,
-                'is_approved'    => $request->currentStatus?->status_id === Status::APPROVED,
-                'can_approve'    => $request->hasAllMandatoryRequirements(),
-                'requirements'   => $this->getAllRequirementsStatus($request), // <-- TODOS LOS REQUISITOS
+                'is_approved'    => $application->currentStatus?->status_id === Status::APPROVED,
+                'can_approve'    => $application->hasAllMandatoryRequirements(),
+                'requirements'   => $this->getAllRequirementsStatus($application), // <-- TODOS LOS REQUISITOS
             ];
 
             return $this->returnOne('Requisitos actualizados.', 200, $data);
@@ -131,17 +131,17 @@ class ExpedientController extends ApiController
     }
 
     /**
-     * GET /api/v1/expedients/{id}/missing
+     * GET /api/v1/expedients/{id}
      */
-    public function missing(string $requestNumber)
+    public function show(string $applicationId)
     {
         try {
-            $request = Application::findOrFail($requestNumber);
+            $application = Application::findOrFail($applicationId);
 
             $data = [
-                'application_id' => $request->id,
-                'can_approve'    => $request->hasAllMandatoryRequirements(),
-                'requirements'   => $this->getAllRequirementsStatus($request), // <-- TODOS LOS REQUISITOS
+                'application_id' => $application->id,
+                'can_approve'    => $application->hasAllMandatoryRequirements(),
+                'requirements'   => $this->getAllRequirementsStatus($application), // <-- TODOS LOS REQUISITOS
             ];
 
             return $this->returnOne('Requisitos obtenidos.', 200, $data);
@@ -156,23 +156,23 @@ class ExpedientController extends ApiController
     /**
      * GET /api/v1/expedients/{id}/status
      */
-    public function status(string $requestNumber)
+    public function status(string $applicationId)
     {
         try {
-            $request = Application::with(['requirements', 'currentStatus.status'])
-                ->findOrFail($requestNumber);
+            $application = Application::with(['requirements', 'currentStatus.status'])
+                ->findOrFail($applicationId);
 
-            $currentId   = $request->currentStatus?->status_id;
-            $currentName = $request->currentStatus?->status?->name ?? 'Sin estatus';
+            $currentId   = $application->currentStatus?->status_id;
+            $currentName = $application->currentStatus?->status?->name ?? 'Sin estatus';
 
             $data = [
-                'application_id' => $request->id,
+                'application_id' => $application->id,
                 'status_id'      => $currentId,
                 'status'         => $currentName,
                 'is_received'    => $currentId === Status::RECEIVED,
                 'is_approved'    => $currentId === Status::APPROVED,
-                'can_approve'    => $request->hasAllMandatoryRequirements(),
-                'requirements'   => $this->getAllRequirementsStatus($request), // <-- TODOS LOS REQUISITOS
+                'can_approve'    => $application->hasAllMandatoryRequirements(),
+                'requirements'   => $this->getAllRequirementsStatus($application), // <-- TODOS LOS REQUISITOS
             ];
 
             return $this->returnOne('Estatus del expediente obtenido.', 200, $data);
@@ -187,25 +187,25 @@ class ExpedientController extends ApiController
     /**
      * GET /api/v1/expedients/{id}/debug
      */
-    public function debug(string $requestNumber)
+    public function debug(string $applicationId)
     {
         try {
-            $request = Application::findOrFail($requestNumber);
-            $request->load('requirements');
+            $application = Application::findOrFail($applicationId);
+            $application->load('requirements');
 
-            $mandatory = $request->mandatoryRequirementIds();
-            $complied  = $request->compliedRequirementIds();
+            $mandatory = $application->mandatoryRequirementIds();
+            $complied  = $application->compliedRequirementIds();
 
             $data = [
-                'person_type'         => $request->applicantPersonType(),
-                'current_status_id'   => $request->currentStatus?->status_id,
-                'current_status_name' => $request->currentStatus?->status?->name,
+                'person_type'         => $application->applicantPersonType(),
+                'current_status_id'   => $application->currentStatus?->status_id,
+                'current_status_name' => $application->currentStatus?->status?->name,
                 'mandatory_ids'       => $mandatory->values(),
                 'complied_ids'        => $complied->values(),
                 'missing_ids'         => $mandatory->diff($complied)->values(),
-                'has_all_mandatory'   => $request->hasAllMandatoryRequirements(),
+                'has_all_mandatory'   => $application->hasAllMandatoryRequirements(),
                 'rows_in_pivot'       => DB::connection('sibi')->table('application_expedients')
-                                            ->where('application_id', $requestNumber)
+                                            ->where('application_id', $applicationId)
                                             ->orderBy('requirement_id')
                                             ->get(['requirement_id', 'application_id', 'user_id']),
             ];
@@ -222,13 +222,13 @@ class ExpedientController extends ApiController
     /**
      * POST /api/v1/expedients/{id}/approve
      */
-    public function approve(string $requestNumber)
+    public function approve(string $applicationId)
     {
         try {
-            $request = Application::with('requirements')->findOrFail($requestNumber);
+            $application = Application::with('requirements')->findOrFail($applicationId);
 
-            if (!$request->hasAllMandatoryRequirements()) {
-                $missing = $request->missingMandatoryRequirements()->map(fn ($r) => [
+            if (!$application->hasAllMandatoryRequirements()) {
+                $missing = $application->missingMandatoryRequirements()->map(fn ($r) => [
                     'id'          => $r->id,
                     'description' => $r->description,
                     'person_type' => $r->person_type,
@@ -237,10 +237,10 @@ class ExpedientController extends ApiController
                 return $this->returnOne('Faltan requisitos indispensables para aprobar la solicitud.', 422, ['missing' => $missing]);
             }
 
-            $this->approveRequest($request);
+            $this->approveApplication($application);
 
             $data = [
-                'application_id' => $request->id,
+                'application_id' => $application->id,
                 'status'         => Status::approved()->name,
             ];
 
@@ -261,9 +261,9 @@ class ExpedientController extends ApiController
      * Devuelve todos los requisitos aplicables al tipo de persona de la solicitud,
      * indicando con `is_checked` si fueron consignados o no.
      */
-    protected function getAllRequirementsStatus(Application $request)
+    protected function getAllRequirementsStatus(Application $application)
     {
-        $personType = $request->applicantPersonType(); // 'N' o 'J'
+        $personType = $application->applicantPersonType(); // 'N' o 'J'
         
         // Buscamos todos los requisitos que aplican para este tipo de persona
         $allRequirements = Requirement::forPersonType($personType)
@@ -271,7 +271,7 @@ class ExpedientController extends ApiController
             ->get();
 
         // Obtenemos los IDs de los requisitos que ya están en el pivote
-        $compliedIds = $request->requirements()->pluck('requirements.id');
+        $compliedIds = $application->requirements()->pluck('requirements.id');
 
         return $allRequirements->map(function ($r) use ($compliedIds) {
             return [
@@ -285,10 +285,10 @@ class ExpedientController extends ApiController
         });
     }
 
-    protected function evaluateStatus(Application $request): void
+    protected function evaluateStatus(Application $application): void
     {
-        $request->load('requirements');
-        $currentId = $request->currentStatus?->status_id;
+        $application->load('requirements');
+        $currentId = $application->currentStatus?->status_id;
 
         if ($currentId !== null && $currentId > Status::APPROVED) return;
 
@@ -296,34 +296,34 @@ class ExpedientController extends ApiController
         $approved = Status::approved();
         if (!$received || !$approved) return;
 
-        if ($request->hasAllMandatoryRequirements()) {
+        if ($application->hasAllMandatoryRequirements()) {
             if ($currentId !== Status::APPROVED) {
-                $this->approveRequest($request);
+                $this->approveApplication($application);
             }
             return;
         }
 
         if ($currentId !== Status::RECEIVED) {
-            ApplicationStatus::where('application_id', $request->id)
+            ApplicationStatus::where('application_id', $application->id)
                 ->where('status_id', Status::APPROVED)
                 ->delete();
 
             ApplicationStatus::record(
-                $request->id,
+                $application->id,
                 Status::RECEIVED,
                 'Solicitud en revisión de requisitos.'
             );
         }
     }
 
-    protected function approveRequest(Application $request): void
+    protected function approveApplication(Application $application): void
     {
         $approved = Status::approved();
         if (!$approved) return;
 
-        DB::connection('sibi')->transaction(function () use ($request) {
+        DB::connection('sibi')->transaction(function () use ($application) {
             ApplicationStatus::record(
-                $request->id,
+                $application->id,
                 Status::APPROVED,
                 'Solicitud aprobada tras verificación de requisitos indispensables.'
             );
@@ -341,9 +341,9 @@ class ExpedientController extends ApiController
         return SystemUser::find($tokenData->tokenable_id)?->user_id;
     }
 
-    protected function syncMarkedRequirements(Application $request, array $input, ?int $userId): void
+    protected function syncMarkedRequirements(Application $application, array $input, ?int $userId): void
     {
-        $existing = $request->requirements()->get()->keyBy('id');
+        $existing = $application->requirements()->get()->keyBy('id');
         $attach = [];
         $detach = [];
 
@@ -367,7 +367,7 @@ class ExpedientController extends ApiController
             }
         }
 
-        if ($attach !== []) $request->requirements()->syncWithoutDetaching($attach);
-        if ($detach !== []) $request->requirements()->detach($detach);
+        if ($attach !== []) $application->requirements()->syncWithoutDetaching($attach);
+        if ($detach !== []) $application->requirements()->detach($detach);
     }
 }

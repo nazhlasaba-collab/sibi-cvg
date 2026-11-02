@@ -74,7 +74,7 @@ class ModuleAccess
 
         if (empty($roles) || ! $system_user->hasAnyRole($roles)) {
             return response()->json([
-                'message' => 'No posee los permisos necesarios para realizar esta acción.',
+                'message' => 'No posee los permisos para realizar esta acción.',
                 'code'    => 403,
                 'data'    => null,
             ], 200);

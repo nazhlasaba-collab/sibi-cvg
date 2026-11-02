@@ -16,16 +16,16 @@ class DocumentController extends ApiController
      * GET /api/sibi/application/{id}/documents
      * Lista los documentos asociados a una solicitud.
      */
-    public function indexByRequest(string $requestNumber)
+    public function indexByApplication(string $applicationId)
     {
-        $request = Application::find($requestNumber);
+        $application = Application::find($applicationId);
 
-        if (! $request) {
+        if (! $application) {
             return $this->returnOne('Solicitud no encontrada.', 404, null);
         }
 
         $documents = Attachment::where('attachmentable_type', Application::class)
-            ->where('attachmentable_id', $request->id)
+            ->where('attachmentable_id', $application->id)
             ->orderByDesc('created_at')
             ->get();
 
@@ -51,15 +51,15 @@ class DocumentController extends ApiController
      * POST /api/sibi/application/{id}/documents
      * Sube un documento y lo asocia a la solicitud.
      */
-    public function storeForRequest(HttpRequest $httpRequest, string $requestNumber)
+    public function storeForApplication(HttpRequest $httpRequest, string $applicationId)
     {
-        $request = Application::find($requestNumber);
+        $application = Application::find($applicationId);
 
-        if (! $request) {
+        if (! $application) {
             return $this->returnOne('Debe registrar la solicitud antes de subir documentos.', 400, null);
         }
 
-        if (! $request->hasApplicant()) {
+        if (! $application->hasApplicant()) {
             return $this->returnOne('Debe registrar el solicitante antes de subir documentos.', 400, null);
         }
 
@@ -77,21 +77,21 @@ class DocumentController extends ApiController
         try {
             $file = $httpRequest->file('file');
 
-            // Guarda el archivo en storage/app/public/documents/{request_number}/
-            $path = $file->store("documents/{$requestNumber}", 'public');
+            // Guarda el archivo en storage/app/public/documents/{application_id}/
+            $path = $file->store("documents/{$applicationId}", 'public');
 
             $attachment = Attachment::create([
                 'url'                => Storage::disk('public')->url($path),
                 'file_name'          => $file->hashName(),
                 'file_extension'     => $file->getClientOriginalExtension(),
                 'real_name'          => $httpRequest->real_name ?? $file->getClientOriginalName(),
-                'attachmentable_id'  => $request->id,
+                'attachmentable_id'  => $application->id,
                 'attachmentable_type'=> Application::class,
             ]);
 
             // Registrar estado
             ApplicationStatus::record(
-                $request->id,
+                $application->id,
                 3,
                 'Documento cargado: ' . $attachment->real_name
             );

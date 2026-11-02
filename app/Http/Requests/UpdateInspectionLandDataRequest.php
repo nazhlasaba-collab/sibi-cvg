@@ -21,7 +21,6 @@ class UpdateInspectionLandDataRequest extends FormRequest
             'zoning'              => 'nullable|string|max:50',
             'unit_price'          => 'nullable|numeric|min:0',
             'land_area'           => 'nullable|numeric|min:0',
-            'total_price'         => 'nullable|numeric|min:0',
         ];
     }
 }

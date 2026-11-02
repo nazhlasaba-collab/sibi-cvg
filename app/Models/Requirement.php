@@ -44,7 +44,7 @@ class Requirement extends Model
         }
     }
 
-    public function requests()
+    public function applications()
     {
         return $this->belongsToMany(
                 Application::class,

@@ -33,6 +33,11 @@ class CadastralCode extends Model
         return $this->belongsTo(Neighborhood::class, 'neighborhood_id', 'id');
     }
 
+    public function plots()
+    {
+        return $this->hasMany(Plot::class, 'cadastral_code_id', 'id');
+    }
+
     public function fullCode(): string
     {
         return implode('-', array_filter([

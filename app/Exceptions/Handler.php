@@ -84,6 +84,14 @@ class Handler extends ExceptionHandler
             ]);
         }
 
+        if ($exception instanceof \Illuminate\Validation\ValidationException) {
+            return response()->json([
+                'message' => 'Errores de validación.',
+                'code' => 422,
+                'data' => $exception->errors(),
+            ]);
+        }
+
         return parent::render($request, $exception);
     }
 }

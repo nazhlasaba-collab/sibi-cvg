@@ -9,29 +9,11 @@ class Occupant extends Model
     protected $connection = 'sibi';
     protected $table = 'occupants';
     protected $primaryKey = 'id';
+    public $incrementing = true;
+    protected $keyType = 'int';
     public $timestamps = false;
 
-    protected $hidden = [
-        'applicant_id',
-    ];
-
-    protected $appends = [
-        'person_id',
-    ];
-
-    protected $fillable = ['applicant_id', 'person_id', 'benefaction_id'];
-
-    public function getPersonIdAttribute(): ?string
-    {
-        return $this->attributes['applicant_id'] ?? null;
-    }
-
-    public function setPersonIdAttribute(?string $value): void
-    {
-        if ($value !== null) {
-            $this->attributes['applicant_id'] = $value;
-        }
-    }
+    protected $fillable = ['applicant_id', 'benefaction_id', 'improvement_id'];
 
     public function applicant()
     {
@@ -47,5 +29,10 @@ class Occupant extends Model
     public function benefaction()
     {
         return $this->belongsTo(Benefaction::class, 'benefaction_id', 'id');
+    }
+
+    public function improvement()
+    {
+        return $this->belongsTo(Improvement::class, 'improvement_id', 'id');
     }
 }

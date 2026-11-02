@@ -168,7 +168,7 @@ class ApplicationController extends ApiController
             $kind = (int) ($data['application_type_id'] ?? ApplicationType::URBAN) === ApplicationType::RURAL
                 ? 'rural'
                 : 'urban';
-            $data['id'] = $this->generateRequestNumber($kind);
+            $data['id'] = $this->generateApplicationNumber($kind);
 
             $data['user_id'] = $this->authenticatedSystemUserId($httpRequest);
             if (! $data['user_id']) {
@@ -176,15 +176,15 @@ class ApplicationController extends ApiController
                 return $this->returnOne('No autenticado.', 401, null);
             } 
            
-        $request= Application::create($data);
+        $application= Application::create($data);
 
-            ApplicationStatus::record($request->id, 1, 'Solicitud recibida.');
+            ApplicationStatus::record($application->id, 1, 'Solicitud recibida.');
 
             DB::connection('sibi')->commit();
 
-            $this->attachLocation(collect([$request]));
+            $this->attachLocation(collect([$application]));
 
-            return $this->returnOne('Solicitud registrada correctamente.', 201, $request);
+            return $this->returnOne('Solicitud registrada correctamente.', 201, $application);
 
         } catch (\Throwable $e) {
             DB::connection('sibi')->rollBack();
@@ -195,9 +195,9 @@ class ApplicationController extends ApiController
     /**
      * GET /api/sibi/application/{id}
      */
-    public function show(string $requestNumber)
+    public function show(string $applicationId)
     {
-        $request = Application::with([
+        $application = Application::with([
             'person.legalEntity',
             'ctu',
             'adjudication',
@@ -208,25 +208,25 @@ class ApplicationController extends ApiController
             'statuses.status',
             'applicants.person',
             'applicants.relationship',
-        ])->find($requestNumber);
+        ])->find($applicationId);
 
-        if (! $request) {
+        if (! $application) {
             return $this->returnOne('Solicitud no encontrada.', 404, null);
         }
 
-        $this->attachLocation(collect([$request]));
+        $this->attachLocation(collect([$application]));
 
-        return $this->returnOne('Solicitud obtenida.', 200, $request);
+        return $this->returnOne('Solicitud obtenida.', 200, $application);
     }
 
     /**
      * PUT /api/sibi/application/{id}
      */
-    public function update(HttpRequest $httpRequest, string $requestNumber)
+    public function update(HttpRequest $httpRequest, string $applicationId)
     {
-        $request = Application::find($requestNumber);
+        $application = Application::find($applicationId);
 
-        if (! $request) {
+        if (! $application) {
             return $this->returnOne('Solicitud no encontrada.', 404, null);
         }
 
@@ -252,7 +252,7 @@ class ApplicationController extends ApiController
             return $this->returnOne('Errores de validación.', 422, $validator->errors());
         }
 
-        $data = array_merge($request->only([
+        $data = array_merge($application->only([
             'date', 'ctu_id', 'regularization_type_id', 'adjudication_id',
             'application_type_id', 'notes', 'state_id', 'municipality_id', 'parish_id',
             'sector_id', 'neighborhood_id', 'manzana', 'sector_text', 'parcela', 'urb_o_sector',
@@ -267,9 +267,9 @@ class ApplicationController extends ApiController
             return $data;
         }
 
-        $request->update($data);
+        $application->update($data);
 
-        $fresh = $request->fresh();
+        $fresh = $application->fresh();
         $this->attachLocation(collect([$fresh]));
 
         return $this->returnOne('Solicitud actualizada correctamente.', 200, $fresh);
@@ -279,9 +279,9 @@ class ApplicationController extends ApiController
      * DELETE /api/sibi/application/{id}
      * Soft delete + registro en application_deletion_histories.
      */
-    public function destroy(HttpRequest $httpRequest, string $requestNumber)
+    public function destroy(HttpRequest $httpRequest, string $applicationId)
     {
-        $application = Application::find($requestNumber);
+        $application = Application::find($applicationId);
 
         if (! $application) {
             return $this->returnOne('Solicitud no encontrada.', 404, null);
@@ -304,10 +304,10 @@ class ApplicationController extends ApiController
 
             DB::connection('sibi')->commit();
 
-            $deletedAt = Application::withTrashed()->find($requestNumber)?->deleted_at;
+            $deletedAt = Application::withTrashed()->find($applicationId)?->deleted_at;
 
             return $this->returnOne('Solicitud eliminada correctamente.', 200, [
-                'application_id' => $requestNumber,
+                'application_id' => $applicationId,
                 'deleted_at'     => $deletedAt,
             ]);
         } catch (\Throwable $e) {
@@ -333,7 +333,7 @@ class ApplicationController extends ApiController
         return $this->returnOne('Historial de solicitudes eliminadas.', 200, $data);
     }
 
-    protected function generateRequestNumber(string $type = 'urban'): string
+    protected function generateApplicationNumber(string $type = 'urban'): string
     {
         $prefixes = [
             'urban' => 'SU',
@@ -399,9 +399,9 @@ class ApplicationController extends ApiController
         return $data;
     }
 
-    protected function authenticatedSystemUserId(HttpRequest $request): ?int
+    protected function authenticatedSystemUserId(HttpRequest $httpRequest): ?int
     {
-        $token = $request->bearerToken();
+        $token = $httpRequest->bearerToken();
         if (! $token || ! str_contains($token, '|')) {
             return null;
         }

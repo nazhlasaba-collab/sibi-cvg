@@ -10,6 +10,18 @@ class StoreInspectionRequest extends FormRequest
 {
     public function authorize(): bool { return true; }
 
+    protected function prepareForValidation(): void
+    {
+        if (! $this->has('status') || ! is_string($this->status)) {
+            return;
+        }
+
+        $status = InspectionStatusEnum::fromInput($this->status);
+        if ($status) {
+            $this->merge(['status' => $status->value]);
+        }
+    }
+
     public function rules(): array
     {
         return [

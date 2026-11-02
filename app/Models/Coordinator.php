@@ -12,9 +12,15 @@ class Coordinator extends Model
     public $timestamps = true;
 
     protected $fillable = [
+        'user_id',
         'name', 'status',
         'name_user_created', 'name_user_updated',
     ];
+
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id', 'id');
+    }
 
     public function operationalData()
     {

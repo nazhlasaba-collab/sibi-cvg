@@ -16,7 +16,9 @@ class OperationalData extends Model
     protected $fillable = [
         'inspection_id',
         'technician_id',
+        'technician_name',
         'coordinator_id',
+        'coordinator_name',
         'committee_number',
         'reviewed_by',
         'occupant_full_name',

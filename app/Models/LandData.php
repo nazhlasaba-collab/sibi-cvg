@@ -27,6 +27,18 @@ class LandData extends Model
         'total_price' => 'decimal:2',
     ];
 
+    protected static function booted(): void
+    {
+        static::saving(function (LandData $land) {
+            if ($land->unit_price === null || $land->land_area === null) {
+                $land->total_price = null;
+                return;
+            }
+
+            $land->total_price = round((float) $land->unit_price * (float) $land->land_area, 2);
+        });
+    }
+
     public function inspection()
     {
         return $this->belongsTo(Inspection::class, 'inspection_id', 'id');

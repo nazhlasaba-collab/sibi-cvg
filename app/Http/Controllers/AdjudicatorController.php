@@ -14,16 +14,16 @@ class AdjudicatorController extends ApiController
     /**
      * GET /api/sibi/application/{id}/adjudicators
      */
-    public function index(string $requestNumber)
+    public function index(string $applicationId)
     {
-        $request = Application::find($requestNumber);
+        $application = Application::find($applicationId);
 
-        if (! $request) {
+        if (! $application) {
             return $this->returnOne('Solicitud no encontrada.', 404, null);
         }
 
         $adjudicators = Adjudicator::with(['person', 'relationship'])
-            ->where('application_id', $requestNumber)
+            ->where('application_id', $applicationId)
             ->orderByDesc('is_principal')
             ->orderBy('id')
             ->get();
@@ -34,11 +34,11 @@ class AdjudicatorController extends ApiController
     /**
      * POST /api/sibi/application/{id}/adjudicators
      */
-    public function store(HttpRequest $httpRequest, string $requestNumber)
+    public function store(HttpRequest $httpRequest, string $applicationId)
     {
-        $request = Application::find($requestNumber);
+        $application = Application::find($applicationId);
 
-        if (! $request) {
+        if (! $application) {
             return $this->returnOne('Solicitud no encontrada.', 404, null);
         }
 
@@ -58,7 +58,7 @@ class AdjudicatorController extends ApiController
         DB::connection('sibi')->beginTransaction();
 
         try {
-            $exists = Adjudicator::where('application_id', $requestNumber)
+            $exists = Adjudicator::where('application_id', $applicationId)
                 ->where('applicant_id', $data['person_id'])
                 ->exists();
 
@@ -68,13 +68,13 @@ class AdjudicatorController extends ApiController
             }
 
             if ($isPrincipal) {
-                Adjudicator::where('application_id', $requestNumber)
+                Adjudicator::where('application_id', $applicationId)
                     ->where('is_principal', true)
                     ->update(['is_principal' => false]);
             }
 
             $adjudicator = Adjudicator::create([
-                'application_id'  => $requestNumber,
+                'application_id'  => $applicationId,
                 'person_id'       => $data['person_id'],
                 'relationship_id' => $data['relationship_id'] ?? null,
                 'is_principal'    => $isPrincipal,
@@ -104,9 +104,9 @@ class AdjudicatorController extends ApiController
     /**
      * PUT /api/sibi/application/{id}/adjudicators/{adjudicator}
      */
-    public function update(HttpRequest $httpRequest, string $requestNumber, int $id)
+    public function update(HttpRequest $httpRequest, string $applicationId, int $id)
     {
-        $adjudicator = Adjudicator::where('application_id', $requestNumber)->find($id);
+        $adjudicator = Adjudicator::where('application_id', $applicationId)->find($id);
 
         if (! $adjudicator) {
             return $this->returnOne('Adjudicatario no encontrado.', 404, null);
@@ -127,7 +127,7 @@ class AdjudicatorController extends ApiController
 
         try {
             if (array_key_exists('is_principal', $data) && $data['is_principal']) {
-                Adjudicator::where('application_id', $requestNumber)
+                Adjudicator::where('application_id', $applicationId)
                     ->where('id', '!=', $adjudicator->id)
                     ->where('is_principal', true)
                     ->update(['is_principal' => false]);
@@ -151,9 +151,9 @@ class AdjudicatorController extends ApiController
     /**
      * DELETE /api/sibi/application/{id}/adjudicators/{adjudicator}
      */
-    public function destroy(string $requestNumber, int $id)
+    public function destroy(string $applicationId, int $id)
     {
-        $adjudicator = Adjudicator::where('application_id', $requestNumber)->find($id);
+        $adjudicator = Adjudicator::where('application_id', $applicationId)->find($id);
 
         if (! $adjudicator) {
             return $this->returnOne('Adjudicatario no encontrado.', 404, null);

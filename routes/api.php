@@ -8,6 +8,7 @@ use App\Http\Controllers\ApplicantController;
 use App\Http\Controllers\AdjudicatorController;
 use App\Http\Controllers\ExpedientController;
 use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\DocumentationController;
 use App\Http\Controllers\InspectionController;
 use App\Http\Controllers\GeoController;
 
@@ -56,12 +57,12 @@ Route::middleware(['auth:sanctum', 'system'])->group(function () {
     // ---- PERSON (solicitante; tabla applicants en BD) ----
     Route::middleware('module:person.view')->group(function () {
         Route::get('/persons', [ApplicantController::class, 'index']);
-        Route::get('/application/{id}/person', [ApplicantController::class, 'showByRequest']);
+        Route::get('/application/{id}/person', [ApplicantController::class, 'showByApplication']);
     });
     Route::middleware('module:person.edit')->group(function () {
         Route::post('/persons', [ApplicantController::class, 'store']);
-        Route::post('/application/{id}/person', [ApplicantController::class, 'storeForRequest']);
-        Route::put('/application/{id}/person', [ApplicantController::class, 'updateForRequest']);
+        Route::post('/application/{id}/person', [ApplicantController::class, 'storeForApplication']);
+        Route::put('/application/{id}/person', [ApplicantController::class, 'updateForApplication']);
         Route::post('/application/{id}/person/legal-entity', [ApplicantController::class, 'storeLegalEntity']);
     });
 
@@ -78,7 +79,7 @@ Route::middleware(['auth:sanctum', 'system'])->group(function () {
     // ---- RECORD ----
     Route::middleware('module:record.view')->group(function () {
         Route::get('/requirements', [ExpedientController::class, 'indexRequirements']);
-        Route::get('/expedients/{id}/missing', [ExpedientController::class, 'missing']);
+        Route::get('/expedients/{id}', [ExpedientController::class, 'show']);
         Route::get('/expedients/{id}/status', [ExpedientController::class, 'status']);
         Route::get('/expedients/{id}/debug', [ExpedientController::class, 'debug']);
     });
@@ -90,14 +91,15 @@ Route::middleware(['auth:sanctum', 'system'])->group(function () {
 
     // ---- INSPECTION ----
     Route::middleware('module:inspection.view')->group(function () {
-        Route::get('/application/{id}/inspections', [InspectionController::class, 'indexByRequest']);
+        Route::get('/application/{id}/inspections', [InspectionController::class, 'indexByApplication']);
         Route::get('/inspections/{id}', [InspectionController::class, 'show']);
     });
 
     Route::middleware('module:inspection.edit')->group(function () {
-        Route::post('/application/{id}/inspections', [InspectionController::class, 'storeForRequest']);
+        Route::post('/application/{id}/inspections', [InspectionController::class, 'storeForApplication']);
         Route::post('/inspections/{id}/basic-info', [InspectionController::class, 'updateBasicInfo']);
         Route::post('/inspections/{id}/boundaries', [InspectionController::class, 'updateBoundaries']);
+        Route::post('/inspections/{id}/improvements', [InspectionController::class, 'updateImprovements']);
         Route::post('/inspections/{id}/benefactions', [InspectionController::class, 'updateBenefactions']);
         Route::post('/inspections/{id}/land-data', [InspectionController::class, 'updateLandData']);
         Route::post('/inspections/{id}/operational-data', [InspectionController::class, 'updateOperationalData']);
@@ -110,11 +112,16 @@ Route::middleware(['auth:sanctum', 'system'])->group(function () {
 
     // ---- DOCUMENT---
     Route::middleware('module:document.view')->group(function () {
-        Route::get('/application/{id}/documents', [DocumentController::class, 'indexByRequest']);
+        Route::get('/application/{id}/documents', [DocumentController::class, 'indexByApplication']);
         Route::get('/documents/{id}', [DocumentController::class, 'show']);
+        Route::get('/application/{id}/documentation', [DocumentationController::class, 'show']);
+        Route::get('/application/{id}/documentation.pdf', [DocumentationController::class, 'pdf']);
+        Route::get('/application/{id}/documentation/pdf', [DocumentationController::class, 'pdf']);
     });
     Route::middleware('module:document.edit')->group(function () {
-        Route::post('/application/{id}/documents', [DocumentController::class, 'storeForRequest']);
+        Route::post('/application/{id}/documents', [DocumentController::class, 'storeForApplication']);
+        Route::post('/application/{id}/documentation', [DocumentationController::class, 'store']);
+        Route::post('/application/{id}/documentation/visa', [DocumentationController::class, 'visa']);
         Route::delete('/documents/{id}', [DocumentController::class, 'destroy']);
     });
 

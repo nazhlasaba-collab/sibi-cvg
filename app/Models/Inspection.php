@@ -35,7 +35,7 @@ class Inspection extends Model
      |  RELACIONES
      ============================================================ */
 
-    public function request()
+    public function application()
     {
         return $this->belongsTo(Application::class, 'application_id', 'id');
     }
@@ -48,6 +48,11 @@ class Inspection extends Model
     public function boundary()
     {
         return $this->hasOne(Boundary::class, 'inspection_id', 'id');
+    }
+
+    public function improvements()
+    {
+        return $this->hasMany(Improvement::class, 'inspection_id', 'id');
     }
 
     public function landData()
@@ -84,16 +89,16 @@ class Inspection extends Model
         return $this->status?->label() ?? '—';
     }
 
-    public static function canCreateNewFor(string $requestNumber): bool
+    public static function canCreateNewFor(string $applicationId): bool
     {
-        return ! self::where('application_id', $requestNumber)
+        return ! self::where('application_id', $applicationId)
             ->where('status', InspectionStatusEnum::INICIADA->value)
             ->exists();
     }
 
-    public static function activeInspectionFor(string $requestNumber): ?self
+    public static function activeInspectionFor(string $applicationId): ?self
     {
-        return self::where('application_id', $requestNumber)
+        return self::where('application_id', $applicationId)
             ->where('status', InspectionStatusEnum::INICIADA->value)
             ->first();
     }

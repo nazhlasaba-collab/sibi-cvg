@@ -12,6 +12,10 @@ class InspectionResource extends JsonResource
         return [
             'id'              => $this->id,
             'application_id'  => $this->application_id,
+            'ctu_number'      => $this->whenLoaded('application', fn () => $this->application?->ctu?->partner_code),
+            'registration_end_date' => $this->whenLoaded('application', fn () =>
+                optional($this->application?->registration_end_date)->format('Y-m-d')
+            ),
             'inspection_date' => optional($this->inspection_date)->format('Y-m-d'),
             'observations'    => $this->observations,
             'start_date'      => optional($this->start_date)->format('Y-m-d'),
@@ -21,9 +25,9 @@ class InspectionResource extends JsonResource
             'user_id'         => $this->user_id,
 
             // Solicitante de la solicitud (se usa para autocompletar al ocupante "Propietario")
-            'applicant' => $this->whenLoaded('request', fn () =>
-                $this->request && $this->request->relationLoaded('person') && $this->request->person
-                    ? $this->personSummary($this->request->person)
+            'applicant' => $this->whenLoaded('application', fn () =>
+                $this->application && $this->application->relationLoaded('person') && $this->application->person
+                    ? $this->personSummary($this->application->person)
                     : null
             ),
 
@@ -59,7 +63,31 @@ class InspectionResource extends JsonResource
                 'sketch_path'   => $this->boundary->sketch_path,
             ] : null),
 
-            // Pestaña Bienhechurías
+            // Pestaña Bienhechurías (después de linderos, antes de datos del terreno)
+            'improvements' => $this->whenLoaded('improvements', fn () =>
+                $this->improvements->map(fn ($item) => [
+                    'id'                   => $item->id,
+                    'description'          => $item->description,
+                    'occupant_occupation'  => $item->occupant_occupation,
+                    'occupation_label'     => $item->occupationLabel(),
+                    'applicant_id'         => $item->applicant_id,
+                    'owner_address'        => $item->owner_address,
+                    'registry_number' => $item->registry_number,
+                    'registry_date'   => optional($item->registry_date)->format('Y-m-d'),
+                    'volume'          => $item->volume,
+                    'circuit'         => $item->circuit,
+                    'occupant' => $item->relationLoaded('occupant') && $item->occupant
+                        ? [
+                            'id'           => $item->occupant->id,
+                            'applicant_id' => $item->occupant->applicant_id,
+                            'applicant'    => $item->occupant->relationLoaded('applicant') && $item->occupant->applicant
+                                ? $this->personSummary($item->occupant->applicant)
+                                : null,
+                        ]
+                        : null,
+                ])
+            ),
+
             'benefactions' => $this->whenLoaded('benefactions', fn () =>
                 $this->benefactions->map(fn ($b) => [
                     'id'                      => $b->id,
@@ -78,7 +106,7 @@ class InspectionResource extends JsonResource
                     'occupants' => $b->relationLoaded('occupants')
                         ? $b->occupants->map(fn ($o) => [
                             'id'           => $o->id,
-                            'person_id'    => $o->person_id,
+                            'applicant_id' => $o->applicant_id,
                             'is_applicant' => $this->application_id !== null
                                 && $o->relationLoaded('person')
                                 && $o->person?->application_id === $this->application_id,
@@ -108,16 +136,18 @@ class InspectionResource extends JsonResource
             // Pestaña Datos Operativos
             'operational_data' => $this->whenLoaded('operationalData', fn () => $this->operationalData ? [
                 'technician_id'      => $this->operationalData->technician_id,
-                'technician_name'    => $this->operationalData->relationLoaded('technician')
-                    ? $this->operationalData->technician?->name
-                    : null,
+                'technician_name'    => $this->operationalData->technician_name
+                    ?: ($this->operationalData->relationLoaded('technician')
+                        ? $this->operationalData->technician?->name
+                        : null),
                 'technician_agency'  => $this->operationalData->relationLoaded('technician')
                     ? $this->operationalData->technician?->agency
                     : null,
                 'coordinator_id'     => $this->operationalData->coordinator_id,
-                'coordinator_name'   => $this->operationalData->relationLoaded('coordinator')
-                    ? $this->operationalData->coordinator?->name
-                    : null,
+                'coordinator_name'   => $this->operationalData->coordinator_name
+                    ?: ($this->operationalData->relationLoaded('coordinator')
+                        ? $this->operationalData->coordinator?->name
+                        : null),
                 'committee_number'   => $this->operationalData->committee_number,
                 'reviewed_by'        => $this->operationalData->reviewed_by,
                 'occupant_full_name' => $this->operationalData->occupant_full_name,
@@ -134,6 +164,7 @@ class InspectionResource extends JsonResource
             'cedula'        => $person->cedula,
             'first_name'    => $person->first_name,
             'last_name'     => $person->last_name,
+            'nationality'   => $person->nationality,
             'person_type'   => $person->person_type,
             'phone'         => $person->phone,
             'address'       => $person->address,

@@ -31,15 +31,15 @@ class ApplicantController extends ApiController
     /**
      * GET /api/sibi/application/{id}/applicant
      */
-    public function showByRequest(string $requestNumber)
+    public function showByApplication(string $applicationId)
     {
-        $request = Application::find($requestNumber);
+        $application = Application::find($applicationId);
 
-        if (! $request) {
+        if (! $application) {
             return $this->returnOne('Debe registrar la solicitud antes de consultar el solicitante.', 400, null);
         }
 
-        $applicant = $request->person()->with([
+        $applicant = $application->person()->with([
             'legalEntity',
             'familyLinks.person',
             'familyLinks.relationship',
@@ -117,15 +117,15 @@ class ApplicantController extends ApiController
     /**
      * POST /api/sibi/application/{id}/applicant
      */
-    public function storeForRequest(HttpRequest $httpRequest, string $requestNumber)
+    public function storeForApplication(HttpRequest $httpRequest, string $applicationId)
     {
-        $request = Application::find($requestNumber);
+        $application = Application::find($applicationId);
 
-        if (! $request) {
+        if (! $application) {
             return $this->returnOne('Debe registrar la solicitud antes de agregar un solicitante.', 400, null);
         }
 
-        if ($request->hasApplicant()) {
+        if ($application->hasApplicant()) {
             return $this->returnOne('Esta solicitud ya tiene un solicitante registrado.', 409, null);
         }
 
@@ -158,7 +158,7 @@ class ApplicantController extends ApiController
 
             $data = $this->normalizeApplicantInput($data);
 
-            $yaAsociada = Applicant::where('application_id', $request->id)->exists();
+            $yaAsociada = Applicant::where('application_id', $application->id)->exists();
 
             if ($yaAsociada) {
                 DB::connection('sibi')->rollBack();
@@ -170,12 +170,12 @@ class ApplicantController extends ApiController
                 ->where('cedula', $data['cedula'])
                 ->first();
 
-            if ($applicant && $applicant->application_id && $applicant->application_id !== $request->id) {
+            if ($applicant && $applicant->application_id && $applicant->application_id !== $application->id) {
                 DB::connection('sibi')->rollBack();
                 return $this->returnOne('Este solicitante ya está asociado a otra solicitud.', 409, null);
             }
 
-            $data['application_id'] = $request->id;
+            $data['application_id'] = $application->id;
 
             if (! $applicant) {
                 $applicant = Applicant::create($data);
@@ -184,16 +184,16 @@ class ApplicantController extends ApiController
             }
 
             $observation = 'Solicitante registrado: ' . $applicant->person_id;
-            $alreadyAdvanced = ApplicationStatus::where('application_id', $request->id)
+            $alreadyAdvanced = ApplicationStatus::where('application_id', $application->id)
                 ->where('status_id', '>', 1)
                 ->exists();
 
             if ($alreadyAdvanced) {
-                ApplicationStatus::where('application_id', $request->id)
+                ApplicationStatus::where('application_id', $application->id)
                     ->where('status_id', 1)
                     ->update(['observation' => $observation]);
             } else {
-                ApplicationStatus::record($request->id, 1, $observation);
+                ApplicationStatus::record($application->id, 1, $observation);
             }
 
             DB::connection('sibi')->commit();
@@ -218,18 +218,18 @@ class ApplicantController extends ApiController
     /**
      * PUT /api/sibi/application/{id}/applicant
      */
-    public function updateForRequest(HttpRequest $httpRequest, string $requestNumber)
+    public function updateForApplication(HttpRequest $httpRequest, string $applicationId)
     {
-        $request = Application::find($requestNumber);
+        $application = Application::find($applicationId);
 
-        if (! $request) {
+        if (! $application) {
             return $this->returnOne('Solicitud no encontrada.', 404, null);
         }
 
-        $applicant = $request->person;
+        $applicant = $application->person;
 
         if (! $applicant) {
-            return $this->returnOne('Esta solicitud aún no tiene solicitante registrado.', 404, null);
+            return $this->storeForApplication($httpRequest, $applicationId);
         }
 
         $validator = Validator::make($httpRequest->all(), [
@@ -270,11 +270,11 @@ class ApplicantController extends ApiController
     /**
      * POST /api/sibi/application/{id}/applicant/legal-entity
      */
-    public function storeLegalEntity(HttpRequest $httpRequest, string $requestNumber)
+    public function storeLegalEntity(HttpRequest $httpRequest, string $applicationId)
     {
-        $request = Application::find($requestNumber);
+        $application = Application::find($applicationId);
 
-        if (! $request || ! $request->person) {
+        if (! $application || ! $application->person) {
             return $this->returnOne('Debe registrar la solicitud y el solicitante primero.', 400, null);
         }
 
@@ -306,10 +306,10 @@ class ApplicantController extends ApiController
                 $data['cedula_prefix'] = strtoupper($data['cedula_prefix']);
             }
 
-            $data['person_id'] = $request->person->person_id;
+            $data['person_id'] = $application->person->person_id;
 
             $legal = LegalEntity::updateOrCreate(
-                ['applicant_id' => $request->person->getKey()],
+                ['applicant_id' => $application->person->getKey()],
                 $data
             );
 
