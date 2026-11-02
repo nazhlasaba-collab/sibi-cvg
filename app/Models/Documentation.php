@@ -45,4 +45,9 @@ class Documentation extends Model
     {
         return $this->belongsTo(DocumentFormat::class, 'format_id', 'format_id');
     }
+
+    public function protocolization()
+    {
+        return $this->hasOne(Protocolization::class, 'id', 'id');
+    }
 }

@@ -35,9 +35,7 @@ use Illuminate\Support\Facades\DB;
 
 class InspectionController extends ApiController
 {
-    /* ============================================================
-     |  HELPERS
-     ============================================================ */
+
 
     protected function ensureEditable(Inspection $inspection, HttpRequest $request)
     {
@@ -50,7 +48,7 @@ class InspectionController extends ApiController
         return null;
     }
 
-    /** El rol admin está en SystemUser, no en $request->user(). */
+    
     protected function actorSystemUser(HttpRequest $request): ?SystemUser
     {
         $token = $request->bearerToken();
@@ -84,10 +82,7 @@ class InspectionController extends ApiController
             ->where('status_id', 2)->exists();
     }
 
-    /**
-     * Toma los códigos reales de estado, municipio, parroquia, sector, CTU y barrio.
-     * Estado, municipio y parroquia salen del sector elegido. El CTU sale de la solicitud.
-     */
+   
     protected function fillCadastralLocationCodes(Inspection $inspection, array $code): array
     {
         $sector = SectorUd::with(['parish.municipality.state'])->find($code['sector_id'] ?? null);
@@ -162,17 +157,7 @@ class InspectionController extends ApiController
         ])->find($id);
     }
 
-    /**
-     * Resuelve la persona ocupante de una bienhechuría según el tipo de ocupación
-     * y devuelve los datos `owner_*` que deben guardarse en la bienhechuría.
-     *
-     *  - owner  → el solicitante de la solicitud (datos tomados de `applicants`).
-     *  - otros  → se busca por cédula en `applicants`; si no existe se crea.
-     *  - sin tipo / sin cédula → no se vincula solicitante.
-     *
-     * @return array{0: ?Applicant, 1: array}
-     * @throws \InvalidArgumentException con mensaje para el usuario (422)
-     */
+   
     protected function resolveOccupant(array $b, ?Applicant $mainApplicant): array
     {
         $type = $b['occupation_type'] ?? null;
@@ -193,12 +178,12 @@ class InspectionController extends ApiController
             ]];
         }
 
-        // ---- Sin tipo o sin cédula: no se vincula persona ----
+       
         if ($type === null || empty($b['owner_id_type']) || empty($b['owner_id_number'])) {
             return [null, []];
         }
 
-        // ---- No propietario / arrendada / al cuido / otra: buscar o crear en `applicants` ----
+       
         $prefix      = strtoupper($b['owner_id_type']);
         $number      = trim($b['owner_id_number']);
         $cedulaLabel = $prefix . '-' . $number;
@@ -236,11 +221,7 @@ class InspectionController extends ApiController
         ]];
     }
 
-    /**
-     * Propietario: el solicitante de la solicitud.
-     * No propietario, arrendada, al cuido u otra: un ocupante en `applicants`.
-     * Nombre y nacionalidad se guardan en esa persona, no en la bienhechuría.
-     */
+
     protected function resolveImprovementOccupant(array $row, ?Applicant $solicitante): Applicant
     {
         if (($row['occupant_occupation'] ?? null) === Improvement::OWNER) {
@@ -307,7 +288,7 @@ class InspectionController extends ApiController
         return $occupant;
     }
 
-    /** Deja una sola fila en `occupants` para esta bienhechuría. */
+   
     protected function syncImprovementOccupant(Improvement $improvement, Applicant $occupant): void
     {
         Occupant::updateOrCreate(
@@ -316,7 +297,7 @@ class InspectionController extends ApiController
         );
     }
 
-    /** Deja a `$occupantApplicant` como único ocupante de la bienhechuría (o ninguno si es null). */
+    
     protected function syncOccupant(Benefaction $benefaction, ?Applicant $occupantApplicant): void
     {
         $query = Occupant::where('benefaction_id', $benefaction->id);
@@ -334,10 +315,7 @@ class InspectionController extends ApiController
         ]);
     }
 
-    /* ============================================================
-     |  ENDPOINTS
-     ============================================================ */
-
+    
     /** GET /sibi/application/{id}/inspections */
     public function indexByApplication(string $applicationId)
     {
@@ -608,10 +586,7 @@ class InspectionController extends ApiController
         }
     }
 
-    /**
-     * Copia el nombre del usuario de ambiente. Si ese usuario o el técnico se elimina,
-     * el id queda nulo y el texto sigue en la inspección.
-     */
+    
     protected function snapshotStaffNames(array $data): array
     {
         if (! empty($data['technician_id'])) {
@@ -627,10 +602,7 @@ class InspectionController extends ApiController
         return $data;
     }
 
-    /**
-     * El nombre es el del ocupante de la bienhechuría.
-     * La cédula se lee del applicant ligado a ese ocupante.
-     */
+    
     protected function occupantIdentity(Inspection $inspection): array
     {
         $occupant = Occupant::query()
@@ -671,7 +643,7 @@ class InspectionController extends ApiController
         return $name !== '' ? $name : null;
     }
 
-    /** POST /api/v1/inspections/{id}/operational-data — el estado lo elige el usuario */
+    /** POST /api/v1/inspections/{id}/operational-data*/
     public function updateOperationalData(UpdateInspectionOperationalDataRequest $req, int $id)
     {
         $inspection = Inspection::find($id);

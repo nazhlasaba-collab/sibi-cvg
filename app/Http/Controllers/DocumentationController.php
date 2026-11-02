@@ -11,6 +11,7 @@ use App\Models\PersonalAccessToken;
 use App\Models\Status;
 use App\Models\SystemUser;
 use App\Models\User;
+use App\Models\Protocolization; 
 use App\Services\AdjudicationDocument;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request as HttpRequest;
@@ -24,7 +25,6 @@ class DocumentationController extends ApiController
 
     /**
      * GET /api/v1/application/{id}/documentation
-     * Abre el formato activo cuando la inspección ya culminó.
      */
     public function show(string $applicationId)
     {
@@ -67,7 +67,6 @@ class DocumentationController extends ApiController
 
     /**
      * POST /api/v1/application/{id}/documentation
-     * Guarda el texto editado y genera el PDF.
      */
     public function store(HttpRequest $http, string $applicationId)
     {
@@ -145,7 +144,6 @@ class DocumentationController extends ApiController
 
     /**
      * POST /api/v1/application/{id}/documentation/visa
-     * Guarda el visado y pasa la solicitud a Doc. Adjudicación Visado.
      */
     public function visa(HttpRequest $http, string $applicationId)
     {
@@ -202,6 +200,133 @@ class DocumentationController extends ApiController
     }
 
     /**
+     * POST /api/v1/application/{id}/documentation/send-to-registry
+     */
+    public function sendToRegistry(HttpRequest $http, string $applicationId)
+    {
+        $application = Application::find($applicationId);
+        if (! $application) {
+            return $this->returnOne('Solicitud no encontrada.', 404, null);
+        }
+
+        $documentation = Documentation::where('application_id', $application->id)->first();
+        if (! $documentation || ! $documentation->review_date) {
+            return $this->returnOne('Debe visar el documento antes de enviarlo a registro.', 422, null);
+        }
+
+        $validator = Validator::make($http->all(), [
+            'sent_to_notary_date' => 'required|date',
+        ], [
+            'sent_to_notary_date.required' => 'La fecha de registro es obligatoria.',
+            'sent_to_notary_date.date'     => 'La fecha de registro no es válida.',
+        ]);
+
+        if ($validator->fails()) {
+            return $this->returnOne('Errores de validación.', 422, $validator->errors());
+        }
+
+        $documentation->sent_to_notary_date = $http->input('sent_to_notary_date');
+        $documentation->save();
+
+        
+        ApplicationStatus::record(
+            $application->id,
+            7,
+            'Documento de adjudicación enviado a registro.'
+        );
+
+        $inspection = $this->culminatedInspection($applicationId);
+
+        return $this->returnOne(
+            'Documento enviado a registro exitosamente.',
+            200,
+            $this->payload($application, $inspection, $documentation, true)
+        );
+    }
+
+    /**
+     * POST /api/v1/application/{id}/documentation/protocolize
+     */
+    public function protocolize(HttpRequest $http, string $applicationId)
+    {
+        $application = Application::find($applicationId);
+        if (! $application) {
+            return $this->returnOne('Solicitud no encontrada.', 404, null);
+        }
+
+        $documentation = Documentation::where('application_id', $application->id)->first();
+        if (! $documentation || ! $documentation->sent_to_notary_date) {
+            return $this->returnOne('Debe enviar el documento a registro antes de protocolizarlo.', 422, null);
+        }
+
+        
+        $validator = Validator::make($http->all(), [
+            'date'                => 'required|date',
+            'registration_number' => 'required|string|max:191',
+            'volume'              => 'nullable|string|max:8',
+            'protocol'            => 'required|string|max:30',
+            'registry_entry'      => 'nullable|string|max:30',
+            'registered'          => 'nullable|string|max:30',
+            'folio'               => 'nullable|string|max:30',
+            'quarter'             => 'nullable|string|max:12',
+            'year'                => 'required|string|max:4',
+            'municipality'        => 'required|string|max:60',
+            'office'              => 'required|string|max:60',
+        ], [
+            'date.required'                => 'La fecha es obligatoria.',
+            'registration_number.required' => 'El número de registro es obligatorio.',
+            'protocol.required'            => 'El protocolo es obligatorio.',
+            'year.required'                => 'El año es obligatorio.',
+            'municipality.required'        => 'El municipio es obligatorio.',
+            'office.required'              => 'La oficina es obligatoria.',
+        ]);
+
+        if ($validator->fails()) {
+            return $this->returnOne('Errores de validación.', 422, $validator->errors());
+        }
+
+        $userId = $this->actorUserId($http);
+
+    
+        Protocolization::updateOrCreate(
+            ['id' => $documentation->id],
+            [
+                'date'                    => $http->input('date'),
+                'registration_number'     => $http->input('registration_number'),
+                'volume'                  => $http->input('volume'),
+                'protocol'                => $http->input('protocol'),
+                'registry_entry'          => $http->input('registry_entry'),
+                'registered'              => $http->input('registered'),
+                'folio'                   => $http->input('folio'),
+                'quarter'                 => $http->input('quarter'),
+                'year'                    => $http->input('year'),
+                'municipality'            => $http->input('municipality'),
+                'office'                  => $http->input('office'),
+                'protocolized_by_user_id' => $userId,
+            ]
+        );
+
+        
+        $documentation->is_notarized = 'S';
+        $documentation->notarized_by_user_id = $userId;
+        $documentation->save();
+
+        ApplicationStatus::record(
+            $application->id,
+            8,
+            'Documento de adjudicación protocolizado.'
+        );
+
+        $inspection = $this->culminatedInspection($applicationId);
+
+        return $this->returnOne(
+            'Documento protocolizado exitosamente.',
+            200,
+            $this->payload($application, $inspection, $documentation, true)
+        );
+    }
+
+    /**
      * GET /api/v1/application/{id}/documentation.pdf
      */
     public function pdf(string $applicationId)
@@ -234,6 +359,9 @@ class DocumentationController extends ApiController
     {
         $pdfReady = $saved && $documentation->pdf_path && is_file(storage_path('app/' . $documentation->pdf_path));
 
+        
+        $protocolization = $documentation->protocolization;
+
         return [
             'application_id'       => $application->id,
             'format_id'            => $documentation->format_id,
@@ -248,6 +376,24 @@ class DocumentationController extends ApiController
             'observations'         => $documentation->observations,
             'reviewed_by'          => $documentation->reviewed_by,
             'vised'                => $documentation->review_date !== null,
+            
+            // Nuevos campos para el Frontend
+            'sent_to_notary_date'  => optional($documentation->sent_to_notary_date)->format('Y-m-d'),
+            'in_registry'          => $documentation->sent_to_notary_date !== null,
+            'protocol_data'        => $protocolization ? [
+                'date'                => optional($protocolization->date)->format('Y-m-d'),
+                'registration_number' => $protocolization->registration_number,
+                'volume'              => $protocolization->volume,
+                'protocol'            => $protocolization->protocol,
+                'registry_entry'      => $protocolization->registry_entry,
+                'registered'          => $protocolization->registered,
+                'folio'               => $protocolization->folio,
+                'quarter'             => $protocolization->quarter,
+                'year'                => $protocolization->year,
+                'municipality'        => $protocolization->municipality,
+                'office'              => $protocolization->office,
+            ] : null,
+            'protocolized'         => $documentation->is_notarized === 'S',
         ];
     }
 

@@ -7,7 +7,6 @@ use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\ApplicantController;
 use App\Http\Controllers\AdjudicatorController;
 use App\Http\Controllers\ExpedientController;
-use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentationController;
 use App\Http\Controllers\InspectionController;
 use App\Http\Controllers\GeoController;
@@ -112,17 +111,16 @@ Route::middleware(['auth:sanctum', 'system'])->group(function () {
 
     // ---- DOCUMENT---
     Route::middleware('module:document.view')->group(function () {
-        Route::get('/application/{id}/documents', [DocumentController::class, 'indexByApplication']);
-        Route::get('/documents/{id}', [DocumentController::class, 'show']);
         Route::get('/application/{id}/documentation', [DocumentationController::class, 'show']);
         Route::get('/application/{id}/documentation.pdf', [DocumentationController::class, 'pdf']);
         Route::get('/application/{id}/documentation/pdf', [DocumentationController::class, 'pdf']);
     });
+    
     Route::middleware('module:document.edit')->group(function () {
-        Route::post('/application/{id}/documents', [DocumentController::class, 'storeForApplication']);
         Route::post('/application/{id}/documentation', [DocumentationController::class, 'store']);
         Route::post('/application/{id}/documentation/visa', [DocumentationController::class, 'visa']);
-        Route::delete('/documents/{id}', [DocumentController::class, 'destroy']);
+        Route::post('/application/{id}/documentation/send-to-registry', [DocumentationController::class, 'sendToRegistry']);
+        Route::post('/application/{id}/documentation/protocolize', [DocumentationController::class, 'protocolize']);
     });
 
-}); 
+});

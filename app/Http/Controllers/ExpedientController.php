@@ -76,7 +76,15 @@ class ExpedientController extends ApiController
                 return $this->returnOne('No se puede crear expediente sin solicitante.', 422, null);
             }
 
-            $this->syncMarkedRequirements($application, $http->input('requirements', []), $this->markerUserId($http));
+            $requirementsInput = $this->requirementsInput($http);
+            \Illuminate\Support\Facades\Log::info('expedient.store', [
+                'application_id' => $applicationId,
+                'content'        => $http->getContent(),
+                'all'            => $http->all(),
+                'parsed'         => $requirementsInput,
+            ]);
+
+            $this->syncMarkedRequirements($application, $requirementsInput, $this->markerUserId($http));
             $this->evaluateStatus($application);
             $application->refresh();
 
@@ -104,7 +112,15 @@ class ExpedientController extends ApiController
         try {
             $application = Application::findOrFail($applicationId);
 
-            $this->syncMarkedRequirements($application, $http->input('requirements', []), $this->markerUserId($http));
+            $requirementsInput = $this->requirementsInput($http);
+            \Illuminate\Support\Facades\Log::info('expedient.update', [
+                'application_id' => $applicationId,
+                'content'        => $http->getContent(),
+                'all'            => $http->all(),
+                'parsed'         => $requirementsInput,
+            ]);
+
+            $this->syncMarkedRequirements($application, $requirementsInput, $this->markerUserId($http));
 
             $before = $application->currentStatus?->status?->name;
             $this->evaluateStatus($application);
@@ -341,19 +357,87 @@ class ExpedientController extends ApiController
         return SystemUser::find($tokenData->tokenable_id)?->user_id;
     }
 
+    /**
+     * Obtiene los requisitos desde el cuerpo de la petición aceptando los
+     * formatos más comunes usados por el frontend.
+     */
+    protected function requirementsInput(HttpRequest $http): array
+    {
+        $keys = ['requirements', 'requisitos', 'checked_requirements', 'requirement_ids'];
+
+        foreach ($keys as $key) {
+            if ($http->has($key)) {
+                return $this->decodeRequirementsValue($http->input($key));
+            }
+        }
+
+        $data = $http->input('data');
+        if (is_array($data)) {
+            foreach ($keys as $key) {
+                if (array_key_exists($key, $data)) {
+                    return $this->decodeRequirementsValue($data[$key]);
+                }
+            }
+        }
+
+        $all = $http->all();
+        unset($all['_method'], $all['_token'], $all['data']);
+
+        if ($all === []) {
+            $decoded = json_decode($http->getContent(), true);
+
+            if (is_array($decoded)) {
+                foreach ($keys as $key) {
+                    if (array_key_exists($key, $decoded)) {
+                        return $this->decodeRequirementsValue($decoded[$key]);
+                    }
+                }
+
+                if (is_array($decoded['data'] ?? null)) {
+                    foreach ($keys as $key) {
+                        if (array_key_exists($key, $decoded['data'])) {
+                            return $this->decodeRequirementsValue($decoded['data'][$key]);
+                        }
+                    }
+                }
+
+                return $this->decodeRequirementsValue($decoded);
+            }
+        }
+
+        return $this->decodeRequirementsValue($all);
+    }
+
+    protected function decodeRequirementsValue(mixed $value): array
+    {
+        if (is_string($value)) {
+            $decoded = json_decode($value, true);
+            if (is_array($decoded)) {
+                return $decoded;
+            }
+
+            if (str_contains($value, ',')) {
+                return array_values(array_filter(
+                    array_map('trim', explode(',', $value)),
+                    fn ($item) => $item !== ''
+                ));
+            }
+        }
+
+        return is_array($value) ? $value : [$value];
+    }
+
     protected function syncMarkedRequirements(Application $application, array $input, ?int $userId): void
     {
         $existing = $application->requirements()->get()->keyBy('id');
+        $validIds = array_fill_keys(Requirement::pluck('id')->map(fn ($id) => (int) $id)->all(), true);
+
         $attach = [];
         $detach = [];
 
-        foreach ($input as $item) {
-            if (is_array($item)) {
-                $id = (int) $item['requirement_id'];
-                $checked = (bool) ($item['checked'] ?? false);
-            } else {
-                $id = (int) $item;
-                $checked = false;
+        foreach ($this->normalizeRequirementsInput($input) as [$id, $checked]) {
+            if (! isset($validIds[$id])) {
+                continue;
             }
 
             $previous = $existing->get($id);
@@ -369,5 +453,78 @@ class ExpedientController extends ApiController
 
         if ($attach !== []) $application->requirements()->syncWithoutDetaching($attach);
         if ($detach !== []) $application->requirements()->detach($detach);
+    }
+
+    protected function normalizeRequirementsInput(array $input): array
+    {
+        if (
+            isset($input['requirement_id'])
+            || isset($input['requirementId'])
+            || isset($input['req_id'])
+            || isset($input['requirement'])
+            || isset($input['id'])
+        ) {
+            $input = [$input];
+        }
+
+        $isList = array_is_list($input);
+        $normalized = [];
+
+        foreach ($input as $key => $item) {
+            if (is_array($item)) {
+                $id = (int) (
+                    $item['requirement_id']
+                    ?? $item['requirementId']
+                    ?? $item['req_id']
+                    ?? $item['requirement']
+                    ?? $item['id']
+                    ?? ($isList ? 0 : $key)
+                );
+
+                if ($id <= 0) {
+                    continue;
+                }
+
+                $checked = $this->toBoolean(
+                    $item['checked']
+                    ?? $item['is_checked']
+                    ?? $item['selected']
+                    ?? $item['value']
+                    ?? true
+                );
+
+                $normalized[] = [$id, $checked];
+                continue;
+            }
+
+            if (! $isList) {
+                $normalized[] = [(int) $key, $this->toBoolean($item)];
+                continue;
+            }
+
+            $id = (int) $item;
+            if ($id <= 0) {
+                continue;
+            }
+
+            $normalized[] = [$id, true];
+        }
+
+        return $normalized;
+    }
+
+    protected function toBoolean(mixed $value): bool
+    {
+        if (is_bool($value)) {
+            return $value;
+        }
+
+        if (is_string($value)) {
+            $parsed = filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+
+            return $parsed ?? (bool) $value;
+        }
+
+        return (bool) $value;
     }
 }
