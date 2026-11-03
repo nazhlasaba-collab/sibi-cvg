@@ -15,5 +15,10 @@ class Ctu extends Model
         'position', 'phone', 'purchase_area', 'reserve_amount', 'initial_payment',
         'discount', 'installment_count', 'registration_number', 'protocol',
         'office', 'year', 'registration_date', 'registration_order', 'quarter',
+        'status',
+    ];
+
+    protected $casts = [
+        'registration_date' => 'date:Y-m-d',
     ];
 }

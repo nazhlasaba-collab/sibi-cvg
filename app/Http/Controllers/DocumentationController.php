@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Enums\InspectionStatusEnum;
+use App\Models\Applicant;
 use App\Models\Application;
+use App\Models\Authority;
 use App\Models\ApplicationStatus;
 use App\Models\Documentation;
 use App\Models\Inspection;
@@ -111,6 +113,7 @@ class DocumentationController extends ApiController
 
             $html = view('pdf.adjudication', [
                 'body' => $this->cleanHtml($documentation->document),
+                'signature' => $this->signatureBlock($application, $documentation),
             ])->render();
 
             Pdf::loadHTML($html)
@@ -340,8 +343,11 @@ class DocumentationController extends ApiController
             return $this->returnOne('El PDF aún no ha sido generado.', 404, null);
         }
 
-        return response()->download($path, 'adjudicacion-' . $applicationId . '.pdf', [
+        $filename = 'adjudicacion-' . $applicationId . '.pdf';
+
+        return response()->file($path, [
             'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
         ]);
     }
 
@@ -395,6 +401,73 @@ class DocumentationController extends ApiController
             ] : null,
             'protocolized'         => $documentation->is_notarized === 'S',
         ];
+    }
+
+    protected function signatureBlock(Application $application, Documentation $documentation): array
+    {
+        $application->loadMissing(['applicant', 'adjudicators.applicant']);
+
+        $president = Authority::query()
+            ->where('authority_type', 'PRESIDENTE')
+            ->where('active', 'S')
+            ->orderByDesc('id')
+            ->first();
+
+        $adjudicators = $application->adjudicators
+            ->sortByDesc(fn ($row) => (int) $row->is_principal)
+            ->map(fn ($row) => $this->signer($row->applicant))
+            ->filter()
+            ->values();
+
+        if ($adjudicators->isEmpty()) {
+            $signer = $this->signer($application->applicant);
+            $adjudicators = $signer ? collect([$signer]) : collect();
+        }
+
+        $user = $documentation->created_by_user_id
+            ? User::find($documentation->created_by_user_id)
+            : null;
+        $generatedBy = mb_strtoupper(trim((string) ($user?->fullname ?: $user?->name ?: '')), 'UTF-8');
+
+        return [
+            'president_name' => $president ? mb_strtoupper($president->name, 'UTF-8') : '',
+            'president_title' => $president && $president->isFemale() ? 'Presidenta' : 'Presidente',
+            'president_resolution' => trim((string) ($president?->resolution ?? '')),
+            'adjudicators' => $adjudicators->all(),
+            'expedient' => $application->id,
+            'generated_by' => $generatedBy,
+            'generated_at' => now()->format('d/m/Y h:i a'),
+        ];
+    }
+
+    protected function signer(?Applicant $person): ?array
+    {
+        if (! $person) {
+            return null;
+        }
+
+        $name = mb_strtoupper(trim($person->first_name . ' ' . $person->last_name), 'UTF-8');
+        if ($name === '') {
+            return null;
+        }
+
+        return [
+            'name' => $name,
+            'cedula' => $this->formatCedula($person->cedula_prefix, $person->cedula),
+        ];
+    }
+
+    protected function formatCedula(?string $prefix, ?string $number): string
+    {
+        $digits = preg_replace('/\D/', '', (string) $number) ?? '';
+        if ($digits === '') {
+            return '';
+        }
+
+        $formatted = number_format((int) $digits, 0, ',', '.');
+        $prefix = strtoupper(trim((string) $prefix));
+
+        return $prefix !== '' ? $prefix . '-' . $formatted : $formatted;
     }
 
     protected function actorUserId(HttpRequest $http): ?int

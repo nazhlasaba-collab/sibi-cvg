@@ -64,6 +64,7 @@ class GeoController extends ApiController
             ->pluck('ctu_id');
 
         $ctus = Ctu::whereIn('id', $ctuIds)
+            ->where('status', self::ACTIVE)
             ->orderBy('name', self::ASC)
             ->get();
 

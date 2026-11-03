@@ -10,6 +10,7 @@ use App\Http\Controllers\ExpedientController;
 use App\Http\Controllers\DocumentationController;
 use App\Http\Controllers\InspectionController;
 use App\Http\Controllers\GeoController;
+use App\Http\Controllers\CtuController;
 
 // ============================
 //  Auth
@@ -23,7 +24,15 @@ Route::middleware(['auth:sanctum', 'system'])->group(function () {
     Route::post('/sign_out', [AuthController::class, 'logout']);
 
     Route::middleware(['role:admin'])->group(function () {
+        Route::get('/users', [UserController::class, 'index']);
         Route::post('/users', [UserController::class, 'store']);
+        Route::get('/users/{id}', [UserController::class, 'show']);
+        Route::put('/users/{id}', [UserController::class, 'update']);
+
+        Route::get('/ctus', [CtuController::class, 'index']);
+        Route::post('/ctus', [CtuController::class, 'store']);
+        Route::get('/ctus/{id}', [CtuController::class, 'show']);
+        Route::put('/ctus/{id}', [CtuController::class, 'update']);
     });
 
     // ---- GEOGRAPHY ----
@@ -113,7 +122,6 @@ Route::middleware(['auth:sanctum', 'system'])->group(function () {
     Route::middleware('module:document.view')->group(function () {
         Route::get('/application/{id}/documentation', [DocumentationController::class, 'show']);
         Route::get('/application/{id}/documentation.pdf', [DocumentationController::class, 'pdf']);
-        Route::get('/application/{id}/documentation/pdf', [DocumentationController::class, 'pdf']);
     });
     
     Route::middleware('module:document.edit')->group(function () {
