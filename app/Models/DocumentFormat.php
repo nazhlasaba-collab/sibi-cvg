@@ -27,4 +27,14 @@ class DocumentFormat extends Model
         'start_date'  => 'date:Y-m-d',
         'update_date' => 'date:Y-m-d',
     ];
+
+    public function authorities()
+    {
+        return $this->belongsToMany(
+            Authority::class,
+            'format_authorities',
+            'format_id',
+            'authority_id'
+        );
+    }
 }

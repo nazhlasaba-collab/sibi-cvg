@@ -15,16 +15,13 @@ class ExpedientController extends ApiController
 {
     /**
      * GET /api/v1/requirements
-     * Filtros: ?person_type=N|J|T &only_required=1 &only_active=1 &application_id=XXX
+     * Devuelve los doce requisitos del catálogo.
+     * Filtros: ?only_required=1 &only_active=1
      */
     public function indexRequirements(HttpRequest $http)
     {
         try {
             $query = Requirement::query();
-
-            if ($http->filled('person_type')) {
-                $query->forPersonType($http->input('person_type'));
-            }
 
             if ($http->boolean('only_required')) {
                 $query->required();
@@ -34,26 +31,12 @@ class ExpedientController extends ApiController
                 $query->active();
             }
 
-            $requirements = $query->orderBy('id')->get();
-
-            $compliedIds = collect([]);
-            if ($http->filled('application_id')) {
-                $application = Application::find($http->input('application_id'));
-                if ($application) {
-                    $compliedIds = $application->requirements()->pluck('requirements.id');
-                }
-            }
-
-            $data = $requirements->map(function ($r) use ($compliedIds) {
+            $data = $query->orderBy('id')->get()->map(function ($r) {
                 return [
-                    'id'               => $r->id,
-                    'description'      => $r->description,
-                    'person_type'      => $r->person_type,
-                    'person_label'     => $r->person_type_label,
-                    'is_required'      => $r->is_required,
-                    'is_required_bool' => $r->is_required_bool,
-                    'is_active'        => (bool) $r->is_active,
-                    'is_checked'       => $compliedIds->contains($r->id), // True si está consignado
+                    'id'          => $r->id,
+                    'description' => $r->description,
+                    'is_required' => $r->is_required,
+                    'is_active'   => (bool) $r->is_active,
                 ];
             });
 
@@ -92,7 +75,7 @@ class ExpedientController extends ApiController
                 'application_id' => $application->id,
                 'status'         => $application->currentStatus?->status?->name,
                 'can_approve'    => $application->hasAllMandatoryRequirements(),
-                'requirements'   => $this->getAllRequirementsStatus($application), // <-- TODOS LOS REQUISITOS
+                'requirements'   => $this->getAllRequirementsStatus($application, checkedOnly: true),
             ];
 
             return $this->returnOne('Expediente creado correctamente.', 201, $data);
@@ -274,29 +257,35 @@ class ExpedientController extends ApiController
      ============================================================ */
 
     /**
-     * Devuelve todos los requisitos aplicables al tipo de persona de la solicitud,
+     * Devuelve los doce requisitos del catálogo,
      * indicando con `is_checked` si fueron consignados o no.
      */
-    protected function getAllRequirementsStatus(Application $application)
+    protected function getAllRequirementsStatus(Application $application, bool $checkedOnly = false)
     {
-        $personType = $application->applicantPersonType(); // 'N' o 'J'
-        
-        // Buscamos todos los requisitos que aplican para este tipo de persona
-        $allRequirements = Requirement::forPersonType($personType)
+        $allRequirements = Requirement::query()
             ->orderBy('id')
             ->get();
 
         // Obtenemos los IDs de los requisitos que ya están en el pivote
         $compliedIds = $application->requirements()->pluck('requirements.id');
 
-        return $allRequirements->map(function ($r) use ($compliedIds) {
+        return $allRequirements->map(function ($r) use ($compliedIds, $checkedOnly) {
+            $checked = $compliedIds->contains($r->id);
+
+            if ($checkedOnly) {
+                return [
+                    'id'         => $r->id,
+                    'is_checked' => $checked,
+                ];
+            }
+
             return [
                 'id'               => $r->id,
                 'description'      => $r->description,
                 'is_required'      => $r->is_required,
                 'is_required_bool' => $r->is_required_bool,
                 'is_active'        => (bool) $r->is_active,
-                'is_checked'       => $compliedIds->contains($r->id), // True si se consignó
+                'is_checked'       => $checked,
             ];
         });
     }

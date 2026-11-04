@@ -16,9 +16,22 @@ class Authority extends Model
         'gender',
         'authority_type',
         'resolution',
+        'unit',
+        'rif_prefix',
         'rif',
+        'signature_resolution',
         'active',
     ];
+
+    public function formats()
+    {
+        return $this->belongsToMany(
+            DocumentFormat::class,
+            'format_authorities',
+            'authority_id',
+            'format_id'
+        );
+    }
 
     public function isFemale(): bool
     {
