@@ -31,6 +31,7 @@ class Application extends Model
         'state_name',
         'municipality_name',
         'parish_name',
+        'cadastral_code',
     ];
 
     public function getDirty()
@@ -169,6 +170,11 @@ class Application extends Model
                     ->orderByDesc('status_id');
     }
 
+
+    public function inspections()
+    {
+        return $this->hasMany(Inspection::class, 'application_id', 'id');
+    }
 
     public function adjudicators()
     {

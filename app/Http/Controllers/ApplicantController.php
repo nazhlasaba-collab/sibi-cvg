@@ -233,6 +233,9 @@ class ApplicantController extends ApiController
         }
 
         $validator = Validator::make($httpRequest->all(), [
+            'person_type'       => 'sometimes|in:N,J',
+            'cedula_prefix'     => 'sometimes|required|string|max:1',
+            'cedula'            => 'sometimes|required|string|max:9',
             'first_name'        => 'sometimes|string|max:50',
             'last_name'         => 'sometimes|string|max:50',
             'marital_status'    => 'nullable|string|max:20',
@@ -252,6 +255,23 @@ class ApplicantController extends ApiController
         }
 
         $data = $validator->validated();
+
+        if (isset($data['cedula']) || isset($data['cedula_prefix'])) {
+            $prefix = strtoupper($data['cedula_prefix'] ?? $applicant->cedula_prefix);
+            $number = $data['cedula'] ?? $applicant->cedula;
+            $taken = Applicant::query()
+                ->where('cedula_prefix', $prefix)
+                ->where('cedula', $number)
+                ->where('applicant_id', '!=', $applicant->getKey())
+                ->exists();
+
+            if ($taken) {
+                return $this->returnOne('Este solicitante ya está registrado.', 409, null);
+            }
+
+            $data['cedula_prefix'] = $prefix;
+            $data['cedula'] = $number;
+        }
 
         if (array_key_exists('rif', $data) && empty($data['rif'])) {
             $data['rif'] = null;

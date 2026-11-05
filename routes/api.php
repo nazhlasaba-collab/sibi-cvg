@@ -50,6 +50,9 @@ Route::middleware(['auth:sanctum', 'system'])->group(function () {
         Route::get('/application', [ApplicationController::class, 'index']);
         Route::get('/application/incomplete', [ApplicationController::class, 'incomplete']);
         Route::get('/application/{id}', [ApplicationController::class, 'show']);
+        Route::get('/application/{id}/complete', [ApplicationController::class, 'complete']);
+        Route::get('/application/{id}/status', [ApplicationController::class, 'showStatus']);
+        Route::get('/application/{id}/progress', [ApplicationController::class, 'progress']);
     });
 
     Route::middleware('module:request.delete')->group(function () {
@@ -60,6 +63,8 @@ Route::middleware(['auth:sanctum', 'system'])->group(function () {
     Route::middleware('module:request.edit')->group(function () {
         Route::post('/application', [ApplicationController::class, 'store']);
         Route::put('/application/{id}', [ApplicationController::class, 'update']);
+        Route::post('/application/{id}/status', [ApplicationController::class, 'storeStatus']);
+        Route::put('/application/{id}/status', [ApplicationController::class, 'updateStatus']);
     });
 
     // ---- PERSON (solicitante; tabla applicants en BD) ----

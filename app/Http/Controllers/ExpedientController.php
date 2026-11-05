@@ -95,6 +95,10 @@ class ExpedientController extends ApiController
         try {
             $application = Application::findOrFail($applicationId);
 
+            if (! $application->hasApplicant()) {
+                return $this->returnOne('No se puede guardar el expediente sin solicitante.', 422, null);
+            }
+
             $requirementsInput = $this->requirementsInput($http);
             \Illuminate\Support\Facades\Log::info('expedient.update', [
                 'application_id' => $applicationId,
@@ -137,13 +141,7 @@ class ExpedientController extends ApiController
         try {
             $application = Application::findOrFail($applicationId);
 
-            $data = [
-                'application_id' => $application->id,
-                'can_approve'    => $application->hasAllMandatoryRequirements(),
-                'requirements'   => $this->getAllRequirementsStatus($application), // <-- TODOS LOS REQUISITOS
-            ];
-
-            return $this->returnOne('Requisitos obtenidos.', 200, $data);
+            return $this->returnOne('Requisitos obtenidos.', 200, $this->snapshot($application));
 
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
             return $this->returnOne('Solicitud no encontrada.', 404, null);
@@ -255,6 +253,18 @@ class ExpedientController extends ApiController
     /* ============================================================
      |  LÓGICA INTERNA
      ============================================================ */
+
+    /**
+     * Misma carga que GET /expedients/{id}.
+     */
+    public function snapshot(Application $application): array
+    {
+        return [
+            'application_id' => $application->id,
+            'can_approve'    => $application->hasAllMandatoryRequirements(),
+            'requirements'   => $this->getAllRequirementsStatus($application),
+        ];
+    }
 
     /**
      * Devuelve los doce requisitos del catálogo,

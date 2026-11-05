@@ -148,6 +148,80 @@ class InspectionController extends ApiController
         ];
     }
 
+    protected function cadastralConflictAlert(array $conflict, string $parcel)
+    {
+        return $this->returnOne(
+            "El código catastral ya existe en la solicitud {$conflict['application_id']}. Indique si desea eliminarla o ponerla bajo observación.",
+            409,
+            [
+                'alert'                   => true,
+                'existing_application_id' => $conflict['application_id'],
+                'existing_inspection_id'  => $conflict['inspection_id'],
+                'cadastral_code'          => $conflict['cadastral_code'],
+                'parcel'                  => $parcel,
+                'actions'                 => [
+                    ['action' => 'delete', 'label' => 'Eliminarla'],
+                    ['action' => 'observe', 'label' => 'Ponerla bajo observación'],
+                ],
+            ]
+        );
+    }
+
+    protected function resolveCadastralConflict(Inspection $inspection, array $conflict, string $decision)
+    {
+        if ($decision === 'delete') {
+            return $this->returnOne(
+                "No se guardó el código catastral en esta solicitud. Sigue registrado en la solicitud {$conflict['application_id']}.",
+                200,
+                [
+                    'decision'                => 'delete',
+                    'existing_application_id' => $conflict['application_id'],
+                    'inspection'              => new InspectionResource($this->loadInspection($inspection->id)),
+                ]
+            );
+        }
+
+        DB::connection('sibi')->beginTransaction();
+
+        try {
+            $note = "Código catastral {$conflict['cadastral_code']} bajo observación: ya existe en la solicitud {$conflict['application_id']}.";
+            $current = trim((string) $inspection->observations);
+            if (! str_contains($current, $note)) {
+                $inspection->observations = $current === '' ? $note : $current."\n".$note;
+            }
+            $inspection->cadastral_observation = true;
+            $inspection->save();
+
+            DB::connection('sibi')->commit();
+
+            return $this->returnOne(
+                "El código catastral quedó bajo observación. Sigue registrado en la solicitud {$conflict['application_id']}.",
+                200,
+                [
+                    'decision'                => 'observe',
+                    'existing_application_id' => $conflict['application_id'],
+                    'inspection'              => new InspectionResource($this->loadInspection($inspection->id)),
+                ]
+            );
+        } catch (\Throwable $e) {
+            DB::connection('sibi')->rollBack();
+
+            return $this->returnOne('Error al actualizar.', 500, $e->getMessage());
+        }
+    }
+
+    protected function clearCadastralObservation(Inspection $inspection): void
+    {
+        $lines = preg_split("/\r\n|\n|\r/", (string) $inspection->observations) ?: [];
+        $kept = array_values(array_filter(
+            $lines,
+            fn ($line) => ! str_contains($line, 'bajo observación: ya existe en la solicitud')
+        ));
+
+        $inspection->observations = $kept === [] ? null : trim(implode("\n", $kept));
+        $inspection->cadastral_observation = false;
+    }
+
     protected function loadInspection(int $id): ?Inspection
     {
         return Inspection::with([
@@ -399,13 +473,16 @@ class InspectionController extends ApiController
         if ($err = $this->ensureEditable($inspection, $req)) return $err;
 
         $data = $req->validated();
+        $decision = $data['decision'] ?? null;
         $data['cadastral_code']['par'] = trim((string) ($data['cadastral_code']['par'] ?? ''));
         $data['cadastral_code'] = $this->fillCadastralLocationCodes($inspection, $data['cadastral_code']);
         $conflict = $this->findCadastralCodeConflict($data['cadastral_code'], $inspection->id);
         if ($conflict !== null) {
-            return $this->returnOne(
-                "La parcela {$data['cadastral_code']['par']} ya está registrada en la solicitud {$conflict['application_id']} (inspección #{$conflict['inspection_id']}).",
-                422, $conflict);
+            if (! in_array($decision, ['delete', 'observe'], true)) {
+                return $this->cadastralConflictAlert($conflict, $data['cadastral_code']['par']);
+            }
+
+            return $this->resolveCadastralConflict($inspection, $conflict, $decision);
         }
 
         DB::connection('sibi')->beginTransaction();
@@ -414,6 +491,8 @@ class InspectionController extends ApiController
                 ['inspection_id' => $inspection->id],
                 $data['cadastral_code']
             );
+            $this->clearCadastralObservation($inspection);
+            $inspection->save();
 
             DB::connection('sibi')->commit();
             return $this->returnOne('Información básica actualizada.', 200,

@@ -26,7 +26,13 @@ class ApplicationController extends ApiController
        public function index(HttpRequest $httpRequest)
     {
         $query = Application::query()
-            ->with(['person', 'applicationType', 'adjudication', 'regularizationType']);
+            ->with([
+                'person',
+                'applicationType',
+                'adjudication',
+                'regularizationType',
+                'inspections.cadastralCode',
+            ]);
 
        
         $applicationId = $httpRequest->input('application_id', $httpRequest->input('id'));
@@ -85,11 +91,14 @@ class ApplicationController extends ApiController
             $query->where('parcela', 'like', '%' . $httpRequest->parcela . '%');
         }
 
+        $this->filterByCadastralCode($query, $httpRequest);
+
         $query = $this->withSort($query, 'date', self::DESC);
 
         
         $data = $query->paginate(20);
 
+        $this->attachCadastralCode($data->getCollection());
         $this->attachLocation($data->getCollection());
 
         return $this->returnOne('Solicitudes obtenidas.', 200, $data);
@@ -220,6 +229,32 @@ class ApplicationController extends ApiController
     }
 
     /**
+     * GET /api/v1/application/{id}/complete
+     * Junta el data de GET application, GET person y GET expedients.
+     */
+    public function complete(string $applicationId)
+    {
+        $solicitud = $this->show($applicationId)->getData(true);
+
+        if (($solicitud['code'] ?? null) !== 200) {
+            return $this->returnOne(
+                $solicitud['message'] ?? 'Solicitud no encontrada.',
+                $solicitud['code'] ?? 404,
+                $solicitud['data'] ?? null
+            );
+        }
+
+        $solicitante = app(ApplicantController::class)->showByApplication($applicationId)->getData(true);
+        $expediente = app(ExpedientController::class)->show($applicationId)->getData(true);
+
+        return $this->returnOne('Solicitud completa obtenida.', 200, [
+            'solicitud'   => $solicitud['data'],
+            'solicitante' => ($solicitante['code'] ?? null) === 200 ? $solicitante['data'] : null,
+            'expediente'  => ($expediente['code'] ?? null) === 200 ? $expediente['data'] : null,
+        ]);
+    }
+
+    /**
      * PUT /api/sibi/application/{id}
      */
     public function update(HttpRequest $httpRequest, string $applicationId)
@@ -333,6 +368,186 @@ class ApplicationController extends ApiController
         return $this->returnOne('Historial de solicitudes eliminadas.', 200, $data);
     }
 
+    /**
+     * GET /api/v1/application/{id}/status
+     */
+    public function showStatus(string $applicationId)
+    {
+        $application = Application::find($applicationId);
+        if (! $application) {
+            return $this->returnOne('Solicitud no encontrada.', 404, null);
+        }
+
+        return $this->returnOne('Estatus de la solicitud obtenido.', 200, $this->statusPayload($application));
+    }
+
+    /**
+     * GET /api/v1/application/{id}/progress
+     * Indica si puede avanzar: solicitante exige solicitud, expediente exige solicitante.
+     */
+    public function progress(string $applicationId)
+    {
+        $application = Application::find($applicationId);
+        if (! $application) {
+            return $this->returnOne('Debe registrar la solicitud antes de continuar.', 404, [
+                'solicitud'       => false,
+                'solicitante'     => false,
+                'expediente'      => false,
+                'can_solicitante' => false,
+                'can_expediente'  => false,
+            ]);
+        }
+
+        $solicitud = true;
+        $solicitante = $application->hasApplicant();
+        $expediente = $application->requirements()->exists();
+
+        return $this->returnOne('Avance del proceso obtenido.', 200, [
+            'application_id'  => $application->id,
+            'solicitud'       => $solicitud,
+            'solicitante'     => $solicitante,
+            'expediente'      => $expediente,
+            'can_solicitante' => $solicitud,
+            'can_expediente'  => $solicitante,
+        ]);
+    }
+
+    /**
+     * POST /api/v1/application/{id}/status
+     */
+    public function storeStatus(HttpRequest $httpRequest, string $applicationId)
+    {
+        $application = Application::find($applicationId);
+        if (! $application) {
+            return $this->returnOne('Solicitud no encontrada.', 404, null);
+        }
+
+        $validator = Validator::make($httpRequest->all(), [
+            'status_id'   => 'required|integer|exists:sibi.statuses,id',
+            'date'        => 'nullable|date',
+            'observation' => 'nullable|string|max:255',
+        ]);
+
+        if ($validator->fails()) {
+            return $this->returnOne('Errores de validación.', 422, $validator->errors());
+        }
+
+        $data = $validator->validated();
+        $exists = ApplicationStatus::query()
+            ->where('application_id', $application->id)
+            ->where('status_id', $data['status_id'])
+            ->exists();
+
+        if ($exists) {
+            return $this->returnOne('La solicitud ya tiene este estatus.', 409, null);
+        }
+
+        ApplicationStatus::create([
+            'application_id' => $application->id,
+            'status_id'      => $data['status_id'],
+            'date'           => $data['date'] ?? now()->toDateString(),
+            'observation'    => $data['observation'] ?? null,
+        ]);
+
+        return $this->returnOne('Estatus registrado correctamente.', 201, $this->statusPayload($application));
+    }
+
+    /**
+     * PUT /api/v1/application/{id}/status
+     * Corrige el estatus vigente: fecha, observación o el estatus en sí.
+     */
+    public function updateStatus(HttpRequest $httpRequest, string $applicationId)
+    {
+        $application = Application::find($applicationId);
+        if (! $application) {
+            return $this->returnOne('Solicitud no encontrada.', 404, null);
+        }
+
+        $current = ApplicationStatus::query()
+            ->where('application_id', $application->id)
+            ->orderByDesc('date')
+            ->orderByDesc('status_id')
+            ->first();
+
+        if (! $current) {
+            return $this->returnOne('La solicitud no tiene estatus.', 404, null);
+        }
+
+        $validator = Validator::make($httpRequest->all(), [
+            'status_id'   => 'sometimes|integer|exists:sibi.statuses,id',
+            'date'        => 'sometimes|date',
+            'observation' => 'nullable|string|max:255',
+        ]);
+
+        if ($validator->fails()) {
+            return $this->returnOne('Errores de validación.', 422, $validator->errors());
+        }
+
+        $data = $validator->validated();
+        if ($data === []) {
+            return $this->returnOne('No hay datos para actualizar.', 422, null);
+        }
+
+        $newStatusId = $data['status_id'] ?? $current->status_id;
+        if ((int) $newStatusId !== (int) $current->status_id) {
+            $taken = ApplicationStatus::query()
+                ->where('application_id', $application->id)
+                ->where('status_id', $newStatusId)
+                ->exists();
+
+            if ($taken) {
+                return $this->returnOne('La solicitud ya tiene este estatus.', 409, null);
+            }
+        }
+
+        $currentDate = $current->date;
+        $currentDate = $currentDate instanceof \DateTimeInterface
+            ? $currentDate->format('Y-m-d')
+            : $currentDate;
+
+        DB::connection('sibi')->table('application_statuses')
+            ->where('application_id', $application->id)
+            ->where('status_id', $current->status_id)
+            ->update([
+                'status_id'   => $newStatusId,
+                'date'        => $data['date'] ?? $currentDate,
+                'observation' => array_key_exists('observation', $data) ? $data['observation'] : $current->observation,
+            ]);
+
+        return $this->returnOne('Estatus actualizado correctamente.', 200, $this->statusPayload($application));
+    }
+
+    protected function statusPayload(Application $application): array
+    {
+        $history = ApplicationStatus::with('status')
+            ->where('application_id', $application->id)
+            ->orderByDesc('date')
+            ->orderByDesc('status_id')
+            ->get()
+            ->map(function (ApplicationStatus $row) {
+                $date = $row->date;
+
+                return [
+                    'status_id'   => $row->status_id,
+                    'name'        => $row->status?->name,
+                    'date'        => $date instanceof \DateTimeInterface ? $date->format('Y-m-d') : $date,
+                    'observation' => $row->observation,
+                ];
+            })
+            ->values();
+
+        $current = $history->first();
+
+        return [
+            'application_id' => $application->id,
+            'status_id'      => $current['status_id'] ?? null,
+            'name'           => $current['name'] ?? null,
+            'date'           => $current['date'] ?? null,
+            'observation'    => $current['observation'] ?? null,
+            'history'        => $history,
+        ];
+    }
+
     protected function generateApplicationNumber(string $type = 'urban'): string
     {
         $prefixes = [
@@ -433,6 +648,81 @@ class ApplicationController extends ApiController
         return $stateExists && $municipalityExists && $parishExists;
     }
 
+    protected function filterByCadastralCode($query, HttpRequest $httpRequest): void
+    {
+        $columns = [
+            'state_code'        => 'state_code',
+            'est'               => 'state_code',
+            'municipality_code' => 'municipality_code',
+            'mun'               => 'municipality_code',
+            'parish_code'       => 'parish_code',
+            'parr'              => 'parish_code',
+            'amb'               => 'amb',
+            'sector_code'       => 'sector_code',
+            'sec'               => 'sector_code',
+            'manz'              => 'manz',
+            'par'               => 'par',
+            'sbp'               => 'sbp',
+            'niv'               => 'niv',
+            'und'               => 'und',
+        ];
+
+        $filters = [];
+        foreach ($columns as $param => $column) {
+            if (array_key_exists($column, $filters)) {
+                continue;
+            }
+
+            $value = $httpRequest->input($param);
+            if (! is_string($value) && ! is_numeric($value)) {
+                continue;
+            }
+
+            $value = trim((string) $value);
+            if ($value === '') {
+                continue;
+            }
+
+            $filters[$column] = $value;
+        }
+
+        if ($filters === []) {
+            return;
+        }
+
+        $query->whereHas('inspections.cadastralCode', function ($code) use ($filters) {
+            foreach ($filters as $column => $value) {
+                $code->where($column, 'ilike', '%' . $value . '%');
+            }
+        });
+    }
+
+    protected function attachCadastralCode($collection): void
+    {
+        $collection->each(function ($application) {
+            $code = $application->inspections
+                ->sortByDesc('id')
+                ->map(fn ($inspection) => $inspection->cadastralCode)
+                ->filter()
+                ->first();
+
+            $application->unsetRelation('inspections');
+            $application->setAttribute('cadastral_code', $code ? [
+                'state_code'        => $code->state_code,
+                'municipality_code' => $code->municipality_code,
+                'parr'              => $code->parish_code,
+                'parish_code'       => $code->parish_code,
+                'amb'               => $code->amb,
+                'sector_code'       => $code->sector_code,
+                'manz'              => $code->manz,
+                'par'               => $code->par,
+                'sbp'               => $code->sbp,
+                'niv'              => $code->niv,
+                'und'               => $code->und,
+            ] : null);
+        });
+    }
+
     protected function attachLocation($collection): void
     {
         if ($collection->isEmpty()) {
@@ -506,7 +796,14 @@ class ApplicationController extends ApiController
                 'name' => $ctu->name,
             ] : null);
 
-            $item->syncOriginalAttributes(Application::PRESENTATION_ATTRIBUTES);
+            $present = array_values(array_filter(
+                Application::PRESENTATION_ATTRIBUTES,
+                fn ($attribute) => array_key_exists($attribute, $item->getAttributes())
+            ));
+
+            if ($present !== []) {
+                $item->syncOriginalAttributes($present);
+            }
 
             return $item;
         });

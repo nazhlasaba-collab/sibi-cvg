@@ -18,6 +18,7 @@ class Inspection extends Model
         'application_id',
         'inspection_date',
         'observations',
+        'cadastral_observation',
         'start_date',
         'status',
         'user_id',
@@ -28,6 +29,7 @@ class Inspection extends Model
         'inspection_date' => 'date:Y-m-d',
         'start_date'      => 'date:Y-m-d',
         'end_date'        => 'date:Y-m-d',
+        'cadastral_observation' => 'boolean',
         'status'          => InspectionStatusEnum::class,
     ];
 

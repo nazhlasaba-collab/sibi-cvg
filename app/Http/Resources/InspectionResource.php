@@ -18,6 +18,7 @@ class InspectionResource extends JsonResource
             ),
             'inspection_date' => optional($this->inspection_date)->format('Y-m-d'),
             'observations'    => $this->observations,
+            'cadastral_observation' => (bool) $this->cadastral_observation,
             'start_date'      => optional($this->start_date)->format('Y-m-d'),
             'end_date'        => optional($this->end_date)->format('Y-m-d'),
             'status'          => $this->status?->value,
