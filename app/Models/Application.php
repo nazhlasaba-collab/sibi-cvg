@@ -32,6 +32,7 @@ class Application extends Model
         'municipality_name',
         'parish_name',
         'cadastral_code',
+        'current_status',
     ];
 
     public function getDirty()

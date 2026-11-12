@@ -49,6 +49,7 @@ Route::middleware(['auth:sanctum', 'system'])->group(function () {
     Route::middleware('module:request.view')->group(function () {
         Route::get('/application', [ApplicationController::class, 'index']);
         Route::get('/application/incomplete', [ApplicationController::class, 'incomplete']);
+        Route::get('/application/statuses/catalog', [ApplicationController::class, 'statusesCatalog']);
         Route::get('/application/{id}', [ApplicationController::class, 'show']);
         Route::get('/application/{id}/complete', [ApplicationController::class, 'complete']);
         Route::get('/application/{id}/status', [ApplicationController::class, 'showStatus']);
@@ -67,7 +68,7 @@ Route::middleware(['auth:sanctum', 'system'])->group(function () {
         Route::put('/application/{id}/status', [ApplicationController::class, 'updateStatus']);
     });
 
-    // ---- PERSON (solicitante; tabla applicants en BD) ----
+    // ---- PERSON----
     Route::middleware('module:person.view')->group(function () {
         Route::get('/persons', [ApplicantController::class, 'index']);
         Route::get('/application/{id}/person', [ApplicantController::class, 'showByApplication']);

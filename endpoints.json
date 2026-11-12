@@ -1,0 +1,620 @@
+[
+  {
+    "method": "GET|HEAD",
+    "path": "/api/v1/application",
+    "controller": "App\\Http\\Controllers\\ApplicationController@index",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:request.view"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/application",
+    "controller": "App\\Http\\Controllers\\ApplicationController@store",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:request.edit"
+    ]
+  },
+  {
+    "method": "GET|HEAD",
+    "path": "/api/v1/application/deletions/history",
+    "controller": "App\\Http\\Controllers\\ApplicationController@deletionHistory",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:request.delete"
+    ]
+  },
+  {
+    "method": "GET|HEAD",
+    "path": "/api/v1/application/incomplete",
+    "controller": "App\\Http\\Controllers\\ApplicationController@incomplete",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:request.view"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/application/{id}",
+    "controller": "App\\Http\\Controllers\\ApplicationController@destroy",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:request.delete"
+    ]
+  },
+  {
+    "method": "GET|HEAD",
+    "path": "/api/v1/application/{id}",
+    "controller": "App\\Http\\Controllers\\ApplicationController@show",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:request.view"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/application/{id}",
+    "controller": "App\\Http\\Controllers\\ApplicationController@update",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:request.edit"
+    ]
+  },
+  {
+    "method": "GET|HEAD",
+    "path": "/api/v1/application/{id}/adjudicators",
+    "controller": "App\\Http\\Controllers\\AdjudicatorController@index",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:person.view"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/application/{id}/adjudicators",
+    "controller": "App\\Http\\Controllers\\AdjudicatorController@store",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:person.edit"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/application/{id}/adjudicators/{adjudicator}",
+    "controller": "App\\Http\\Controllers\\AdjudicatorController@destroy",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:person.edit"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/application/{id}/adjudicators/{adjudicator}",
+    "controller": "App\\Http\\Controllers\\AdjudicatorController@update",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:person.edit"
+    ]
+  },
+  {
+    "method": "GET|HEAD",
+    "path": "/api/v1/application/{id}/complete",
+    "controller": "App\\Http\\Controllers\\ApplicationController@complete",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:request.view"
+    ]
+  },
+  {
+    "method": "GET|HEAD",
+    "path": "/api/v1/application/{id}/documentation",
+    "controller": "App\\Http\\Controllers\\DocumentationController@show",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:document.view"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/application/{id}/documentation",
+    "controller": "App\\Http\\Controllers\\DocumentationController@store",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:document.edit"
+    ]
+  },
+  {
+    "method": "GET|HEAD",
+    "path": "/api/v1/application/{id}/documentation.pdf",
+    "controller": "App\\Http\\Controllers\\DocumentationController@pdf",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:document.view"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/application/{id}/documentation/protocolize",
+    "controller": "App\\Http\\Controllers\\DocumentationController@protocolize",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:document.edit"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/application/{id}/documentation/send-to-registry",
+    "controller": "App\\Http\\Controllers\\DocumentationController@sendToRegistry",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:document.edit"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/application/{id}/documentation/visa",
+    "controller": "App\\Http\\Controllers\\DocumentationController@visa",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:document.edit"
+    ]
+  },
+  {
+    "method": "GET|HEAD",
+    "path": "/api/v1/application/{id}/inspections",
+    "controller": "App\\Http\\Controllers\\InspectionController@indexByApplication",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:inspection.view"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/application/{id}/inspections",
+    "controller": "App\\Http\\Controllers\\InspectionController@storeForApplication",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:inspection.edit"
+    ]
+  },
+  {
+    "method": "GET|HEAD",
+    "path": "/api/v1/application/{id}/person",
+    "controller": "App\\Http\\Controllers\\ApplicantController@showByApplication",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:person.view"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/application/{id}/person",
+    "controller": "App\\Http\\Controllers\\ApplicantController@storeForApplication",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:person.edit"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/application/{id}/person",
+    "controller": "App\\Http\\Controllers\\ApplicantController@updateForApplication",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:person.edit"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/application/{id}/person/legal-entity",
+    "controller": "App\\Http\\Controllers\\ApplicantController@storeLegalEntity",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:person.edit"
+    ]
+  },
+  {
+    "method": "GET|HEAD",
+    "path": "/api/v1/application/{id}/progress",
+    "controller": "App\\Http\\Controllers\\ApplicationController@progress",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:request.view"
+    ]
+  },
+  {
+    "method": "GET|HEAD",
+    "path": "/api/v1/application/{id}/status",
+    "controller": "App\\Http\\Controllers\\ApplicationController@showStatus",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:request.view"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/application/{id}/status",
+    "controller": "App\\Http\\Controllers\\ApplicationController@storeStatus",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:request.edit"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/application/{id}/status",
+    "controller": "App\\Http\\Controllers\\ApplicationController@updateStatus",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:request.edit"
+    ]
+  },
+  {
+    "method": "GET|HEAD",
+    "path": "/api/v1/ctus",
+    "controller": "App\\Http\\Controllers\\CtuController@index",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "RoleMiddleware:admin"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/ctus",
+    "controller": "App\\Http\\Controllers\\CtuController@store",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "RoleMiddleware:admin"
+    ]
+  },
+  {
+    "method": "GET|HEAD",
+    "path": "/api/v1/ctus/{id}",
+    "controller": "App\\Http\\Controllers\\CtuController@show",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "RoleMiddleware:admin"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/ctus/{id}",
+    "controller": "App\\Http\\Controllers\\CtuController@update",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "RoleMiddleware:admin"
+    ]
+  },
+  {
+    "method": "GET|HEAD",
+    "path": "/api/v1/expedients/{id}",
+    "controller": "App\\Http\\Controllers\\ExpedientController@show",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:record.view"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/expedients/{id}",
+    "controller": "App\\Http\\Controllers\\ExpedientController@store",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:record.edit"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/expedients/{id}/approve",
+    "controller": "App\\Http\\Controllers\\ExpedientController@approve",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:record.edit"
+    ]
+  },
+  {
+    "method": "GET|HEAD",
+    "path": "/api/v1/expedients/{id}/debug",
+    "controller": "App\\Http\\Controllers\\ExpedientController@debug",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:record.view"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/expedients/{id}/requirements",
+    "controller": "App\\Http\\Controllers\\ExpedientController@updateRequirements",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:record.edit"
+    ]
+  },
+  {
+    "method": "GET|HEAD",
+    "path": "/api/v1/expedients/{id}/status",
+    "controller": "App\\Http\\Controllers\\ExpedientController@status",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:record.view"
+    ]
+  },
+  {
+    "method": "GET|HEAD",
+    "path": "/api/v1/geo/municipalities/{state}",
+    "controller": "App\\Http\\Controllers\\GeoController@municipalities",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware"
+    ]
+  },
+  {
+    "method": "GET|HEAD",
+    "path": "/api/v1/geo/neighborhoods",
+    "controller": "App\\Http\\Controllers\\GeoController@neighborhoods",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware"
+    ]
+  },
+  {
+    "method": "GET|HEAD",
+    "path": "/api/v1/geo/parishes/{municipality}",
+    "controller": "App\\Http\\Controllers\\GeoController@parishes",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware"
+    ]
+  },
+  {
+    "method": "GET|HEAD",
+    "path": "/api/v1/geo/sectors/{parish}",
+    "controller": "App\\Http\\Controllers\\GeoController@sectors",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware"
+    ]
+  },
+  {
+    "method": "GET|HEAD",
+    "path": "/api/v1/geo/sectors/{sector}/ctus",
+    "controller": "App\\Http\\Controllers\\GeoController@ctusBySector",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware"
+    ]
+  },
+  {
+    "method": "GET|HEAD",
+    "path": "/api/v1/geo/states",
+    "controller": "App\\Http\\Controllers\\GeoController@states",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/inspections/{id}",
+    "controller": "App\\Http\\Controllers\\InspectionController@destroy",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:inspection.delete"
+    ]
+  },
+  {
+    "method": "GET|HEAD",
+    "path": "/api/v1/inspections/{id}",
+    "controller": "App\\Http\\Controllers\\InspectionController@show",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:inspection.view"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/inspections/{id}/basic-info",
+    "controller": "App\\Http\\Controllers\\InspectionController@updateBasicInfo",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:inspection.edit"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/inspections/{id}/benefactions",
+    "controller": "App\\Http\\Controllers\\InspectionController@updateBenefactions",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:inspection.edit"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/inspections/{id}/boundaries",
+    "controller": "App\\Http\\Controllers\\InspectionController@updateBoundaries",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:inspection.edit"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/inspections/{id}/culminate",
+    "controller": "App\\Http\\Controllers\\InspectionController@culminate",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:inspection.edit"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/inspections/{id}/improvements",
+    "controller": "App\\Http\\Controllers\\InspectionController@updateImprovements",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:inspection.edit"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/inspections/{id}/land-data",
+    "controller": "App\\Http\\Controllers\\InspectionController@updateLandData",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:inspection.edit"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/inspections/{id}/operational-data",
+    "controller": "App\\Http\\Controllers\\InspectionController@updateOperationalData",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:inspection.edit"
+    ]
+  },
+  {
+    "method": "GET|HEAD",
+    "path": "/api/v1/is_authenticated",
+    "controller": "App\\Http\\Controllers\\AuthController@is_authenticated",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware"
+    ]
+  },
+  {
+    "method": "GET|HEAD",
+    "path": "/api/v1/persons",
+    "controller": "App\\Http\\Controllers\\ApplicantController@index",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:person.view"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/persons",
+    "controller": "App\\Http\\Controllers\\ApplicantController@store",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:person.edit"
+    ]
+  },
+  {
+    "method": "GET|HEAD",
+    "path": "/api/v1/requirements",
+    "controller": "App\\Http\\Controllers\\ExpedientController@indexRequirements",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "ModuleAccess:record.view"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/sign_in",
+    "controller": "App\\Http\\Controllers\\AuthController@login",
+    "middleware": []
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/sign_out",
+    "controller": "App\\Http\\Controllers\\AuthController@logout",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware"
+    ]
+  },
+  {
+    "method": "GET|HEAD",
+    "path": "/api/v1/users",
+    "controller": "App\\Http\\Controllers\\UserController@index",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "RoleMiddleware:admin"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/users",
+    "controller": "App\\Http\\Controllers\\UserController@store",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "RoleMiddleware:admin"
+    ]
+  },
+  {
+    "method": "GET|HEAD",
+    "path": "/api/v1/users/{id}",
+    "controller": "App\\Http\\Controllers\\UserController@show",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "RoleMiddleware:admin"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/users/{id}",
+    "controller": "App\\Http\\Controllers\\UserController@update",
+    "middleware": [
+      "Authenticate:sanctum",
+      "SystemMiddleware",
+      "RoleMiddleware:admin"
+    ]
+  }
+]

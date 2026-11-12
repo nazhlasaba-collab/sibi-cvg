@@ -14,6 +14,7 @@ use App\Models\State;
 use App\Models\Municipality;
 use App\Models\Parish;
 use App\Models\PersonalAccessToken;
+use App\Models\Status;
 use Illuminate\Http\Request as HttpRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -23,7 +24,7 @@ class ApplicationController extends ApiController
     /**
      * GET /api/sibi/application
      */
-       public function index(HttpRequest $httpRequest)
+    public function index(HttpRequest $httpRequest)
     {
         $query = Application::query()
             ->with([
@@ -32,9 +33,9 @@ class ApplicationController extends ApiController
                 'adjudication',
                 'regularizationType',
                 'inspections.cadastralCode',
+                'currentStatus.status',
             ]);
 
-       
         $applicationId = $httpRequest->input('application_id', $httpRequest->input('id'));
         if (filled($applicationId)) {
             $query->where('id', 'ilike', '%' . $applicationId . '%');
@@ -51,7 +52,6 @@ class ApplicationController extends ApiController
             });
         }
 
-       
         if ($httpRequest->filled('cedula')) {
             $query->whereHas('person', function ($q) use ($httpRequest) {
                 $q->where('cedula', 'like', '%' . $httpRequest->cedula . '%');
@@ -91,23 +91,58 @@ class ApplicationController extends ApiController
             $query->where('parcela', 'like', '%' . $httpRequest->parcela . '%');
         }
 
+        // ── Estatus ────────────────────────────
+        
+        $statusIds = $this->resolveStatusIds($httpRequest);
+
+        if ($statusIds !== []) {
+            $relation = $httpRequest->input('status_scope') === 'history'
+                ? 'statuses'
+                : 'currentStatus';
+
+            $query->whereHas($relation, function ($q) use ($statusIds) {
+                $q->whereIn('status_id', $statusIds);
+            });
+        }
+
+        // Filtro por nombre de estatus (ej. ?status=inspección)
+        if ($httpRequest->filled('status')) {
+            $statusName = $httpRequest->status;
+            $relation = $httpRequest->input('status_scope') === 'history'
+                ? 'statuses.status'
+                : 'currentStatus.status';
+
+            $query->whereHas($relation, function ($q) use ($statusName) {
+                $q->where('name', 'ilike', '%' . $statusName . '%');
+            });
+        }
+        // ────────────────────────────────────────────────────────────────
+
         $this->filterByCadastralCode($query, $httpRequest);
 
         $query = $this->withSort($query, 'date', self::DESC);
 
-        
         $data = $query->paginate(20);
 
         $this->attachCadastralCode($data->getCollection());
         $this->attachLocation($data->getCollection());
+        $this->attachCurrentStatus($data->getCollection());
 
         return $this->returnOne('Solicitudes obtenidas.', 200, $data);
     }
 
+    /**
+     * GET /api/sibi/application/statuses/catalog
+     * Devuelve el catálogo de estatus para llenar selectores en el frontend.
+     */
+    public function statusesCatalog()
+    {
+        $statuses = Status::orderBy('id')->get(['id', 'name']);
+        return $this->returnOne('Catálogo de estatus obtenido.', 200, $statuses);
+    }
 
     /**
      * GET /api/v1/application/incomplete
-     * Solicitudes del usuario sin expediente: sin solicitante, o solo con solicitante.
      */
     public function incomplete(HttpRequest $httpRequest)
     {
@@ -134,7 +169,7 @@ class ApplicationController extends ApiController
         return $this->returnOne('Solicitudes incompletas obtenidas.', 200, $data);
     }
 
-       /**
+    /**
      * POST /api/v1/application
      */
     public function store(HttpRequest $httpRequest)
@@ -173,7 +208,6 @@ class ApplicationController extends ApiController
         DB::connection('sibi')->beginTransaction();
 
         try {
-
             $kind = (int) ($data['application_type_id'] ?? ApplicationType::URBAN) === ApplicationType::RURAL
                 ? 'rural'
                 : 'urban';
@@ -185,7 +219,7 @@ class ApplicationController extends ApiController
                 return $this->returnOne('No autenticado.', 401, null);
             } 
            
-        $application= Application::create($data);
+            $application = Application::create($data);
 
             ApplicationStatus::record($application->id, 1, 'Solicitud recibida.');
 
@@ -230,7 +264,6 @@ class ApplicationController extends ApiController
 
     /**
      * GET /api/v1/application/{id}/complete
-     * Junta el data de GET application, GET person y GET expedients.
      */
     public function complete(string $applicationId)
     {
@@ -312,7 +345,6 @@ class ApplicationController extends ApiController
 
     /**
      * DELETE /api/sibi/application/{id}
-     * Soft delete + registro en application_deletion_histories.
      */
     public function destroy(HttpRequest $httpRequest, string $applicationId)
     {
@@ -347,7 +379,6 @@ class ApplicationController extends ApiController
             ]);
         } catch (\Throwable $e) {
             DB::connection('sibi')->rollBack();
-
             return $this->returnOne('Error al eliminar la solicitud.', 500, $e->getMessage());
         }
     }
@@ -383,7 +414,6 @@ class ApplicationController extends ApiController
 
     /**
      * GET /api/v1/application/{id}/progress
-     * Indica si puede avanzar: solicitante exige solicitud, expediente exige solicitante.
      */
     public function progress(string $applicationId)
     {
@@ -454,7 +484,6 @@ class ApplicationController extends ApiController
 
     /**
      * PUT /api/v1/application/{id}/status
-     * Corrige el estatus vigente: fecha, observación o el estatus en sí.
      */
     public function updateStatus(HttpRequest $httpRequest, string $applicationId)
     {
@@ -574,7 +603,6 @@ class ApplicationController extends ApiController
         return $prefix . str_pad($consecutive, 4, '0', STR_PAD_LEFT);
     }
 
-   
     protected function completeSolicitud(array $data)
     {
         $sectorUd = SectorUd::where('id', $data['sector_id'] ?? null)
@@ -717,7 +745,7 @@ class ApplicationController extends ApiController
                 'manz'              => $code->manz,
                 'par'               => $code->par,
                 'sbp'               => $code->sbp,
-                'niv'              => $code->niv,
+                'niv'               => $code->niv,
                 'und'               => $code->und,
             ] : null);
         });
@@ -806,6 +834,44 @@ class ApplicationController extends ApiController
             }
 
             return $item;
+        });
+    }
+
+    protected function resolveStatusIds(HttpRequest $httpRequest): array
+    {
+        $input = $httpRequest->input('status_id');
+
+        if ($httpRequest->filled('current_status_id')) {
+            $input = $httpRequest->input('current_status_id');
+            $httpRequest->merge(['status_scope' => 'current']);
+        }
+
+        if (blank($input)) {
+            return [];
+        }
+
+        $values = is_array($input) ? $input : explode(',', (string) $input);
+
+        return array_values(array_filter(
+            array_map('intval', $values),
+            fn ($id) => $id > 0
+        ));
+    }
+
+    protected function attachCurrentStatus($collection): void
+    {
+        $collection->each(function ($application) {
+            $current = $application->currentStatus;
+
+            $application->unsetRelation('currentStatus');
+            $application->setAttribute('current_status', $current ? [
+                'status_id'   => $current->status_id,
+                'name'        => $current->status?->name,
+                'date'        => $current->date instanceof \DateTimeInterface
+                    ? $current->date->format('Y-m-d')
+                    : $current->date,
+                'observation' => $current->observation,
+            ] : null);
         });
     }
 }

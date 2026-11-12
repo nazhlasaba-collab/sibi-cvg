@@ -12,7 +12,7 @@ class Protocolization extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'id', // Aquí guardaremos el ID de la tabla documentations
+        'id', 
         'date',
         'registration_number',
         'volume',

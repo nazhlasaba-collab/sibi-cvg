@@ -1,0 +1,2332 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_date": "2026-11-09T10:31:07.066469+00:00",
+  "__export_source": "opencode",
+  "resources": [
+    {
+      "_id": "wrk_0db945e0d01246b5",
+      "_type": "workspace",
+      "name": "API SIBI",
+      "description": "Coleccion generada desde las rutas de Laravel",
+      "scope": "collection",
+      "parentId": null
+    },
+    {
+      "_id": "env_9cbc3ba21ed74eae",
+      "_type": "environment",
+      "parentId": "wrk_0db945e0d01246b5",
+      "name": "Base Environment",
+      "data": {
+        "base_url": "http://localhost:8000",
+        "token": "PEGA_AQUI_EL_TOKEN",
+        "system_id": "1"
+      },
+      "dataPropertyOrder": {
+        "&": [
+          "base_url",
+          "token",
+          "system_id"
+        ]
+      },
+      "color": null,
+      "isPrivate": false,
+      "metaSortKey": 1
+    },
+    {
+      "_id": "fld_edfb18b3b10a45da",
+      "_type": "request_group",
+      "parentId": "wrk_0db945e0d01246b5",
+      "name": "Auth",
+      "description": "",
+      "environment": {},
+      "metaSortKey": 0
+    },
+    {
+      "_id": "fld_8e116a1379224df1",
+      "_type": "request_group",
+      "parentId": "wrk_0db945e0d01246b5",
+      "name": "Usuarios",
+      "description": "",
+      "environment": {},
+      "metaSortKey": 1000
+    },
+    {
+      "_id": "fld_c9dbee933f1e4b5c",
+      "_type": "request_group",
+      "parentId": "wrk_0db945e0d01246b5",
+      "name": "CTUs",
+      "description": "",
+      "environment": {},
+      "metaSortKey": 2000
+    },
+    {
+      "_id": "fld_3ff774237cda420b",
+      "_type": "request_group",
+      "parentId": "wrk_0db945e0d01246b5",
+      "name": "Geografia",
+      "description": "",
+      "environment": {},
+      "metaSortKey": 3000
+    },
+    {
+      "_id": "fld_ad48b16a5f484b24",
+      "_type": "request_group",
+      "parentId": "wrk_0db945e0d01246b5",
+      "name": "Solicitudes",
+      "description": "",
+      "environment": {},
+      "metaSortKey": 4000
+    },
+    {
+      "_id": "fld_e85c36180c474170",
+      "_type": "request_group",
+      "parentId": "wrk_0db945e0d01246b5",
+      "name": "Personas",
+      "description": "",
+      "environment": {},
+      "metaSortKey": 5000
+    },
+    {
+      "_id": "fld_8f771bebf75d48fd",
+      "_type": "request_group",
+      "parentId": "wrk_0db945e0d01246b5",
+      "name": "Adjudicadores",
+      "description": "",
+      "environment": {},
+      "metaSortKey": 6000
+    },
+    {
+      "_id": "fld_c6b66b85dbe546fc",
+      "_type": "request_group",
+      "parentId": "wrk_0db945e0d01246b5",
+      "name": "Expedientes",
+      "description": "",
+      "environment": {},
+      "metaSortKey": 7000
+    },
+    {
+      "_id": "fld_d6f6cb9203584bd8",
+      "_type": "request_group",
+      "parentId": "wrk_0db945e0d01246b5",
+      "name": "Inspecciones",
+      "description": "",
+      "environment": {},
+      "metaSortKey": 8000
+    },
+    {
+      "_id": "fld_964700828ef74612",
+      "_type": "request_group",
+      "parentId": "wrk_0db945e0d01246b5",
+      "name": "Documentacion",
+      "description": "",
+      "environment": {},
+      "metaSortKey": 9000
+    },
+    {
+      "_id": "req_ea0c5dbba38245a4",
+      "_type": "request",
+      "parentId": "fld_ad48b16a5f484b24",
+      "name": "GET /application",
+      "description": "ApplicationController@index",
+      "url": "{{ _.base_url }}/api/v1/application",
+      "method": "GET",
+      "body": {
+        "mimeType": "none",
+        "text": ""
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 1000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_9b485a4694fb4756",
+      "_type": "request",
+      "parentId": "fld_ad48b16a5f484b24",
+      "name": "POST /application",
+      "description": "ApplicationController@store",
+      "url": "{{ _.base_url }}/api/v1/application",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 2000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_a0715e01eb9549bd",
+      "_type": "request",
+      "parentId": "fld_ad48b16a5f484b24",
+      "name": "GET /application/deletions/history",
+      "description": "ApplicationController@deletionHistory",
+      "url": "{{ _.base_url }}/api/v1/application/deletions/history",
+      "method": "GET",
+      "body": {
+        "mimeType": "none",
+        "text": ""
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 3000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_b5d8d6a1042b423b",
+      "_type": "request",
+      "parentId": "fld_ad48b16a5f484b24",
+      "name": "GET /application/incomplete",
+      "description": "ApplicationController@incomplete",
+      "url": "{{ _.base_url }}/api/v1/application/incomplete",
+      "method": "GET",
+      "body": {
+        "mimeType": "none",
+        "text": ""
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 4000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_a0c06cfe03db4d09",
+      "_type": "request",
+      "parentId": "fld_ad48b16a5f484b24",
+      "name": "DELETE /application/{id}",
+      "description": "ApplicationController@destroy",
+      "url": "{{ _.base_url }}/api/v1/application/{id}",
+      "method": "DELETE",
+      "body": {
+        "mimeType": "none",
+        "text": ""
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 5000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_bd738db340244d31",
+      "_type": "request",
+      "parentId": "fld_ad48b16a5f484b24",
+      "name": "GET /application/{id}",
+      "description": "ApplicationController@show",
+      "url": "{{ _.base_url }}/api/v1/application/{id}",
+      "method": "GET",
+      "body": {
+        "mimeType": "none",
+        "text": ""
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 6000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_7000dc51bd6e49a4",
+      "_type": "request",
+      "parentId": "fld_ad48b16a5f484b24",
+      "name": "PUT /application/{id}",
+      "description": "ApplicationController@update",
+      "url": "{{ _.base_url }}/api/v1/application/{id}",
+      "method": "PUT",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 7000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_ae7d3100c8674553",
+      "_type": "request",
+      "parentId": "fld_8f771bebf75d48fd",
+      "name": "GET /application/{id}/adjudicators",
+      "description": "AdjudicatorController@index",
+      "url": "{{ _.base_url }}/api/v1/application/{id}/adjudicators",
+      "method": "GET",
+      "body": {
+        "mimeType": "none",
+        "text": ""
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 1000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_6c31714a4e674705",
+      "_type": "request",
+      "parentId": "fld_8f771bebf75d48fd",
+      "name": "POST /application/{id}/adjudicators",
+      "description": "AdjudicatorController@store",
+      "url": "{{ _.base_url }}/api/v1/application/{id}/adjudicators",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 2000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_10943c141b964e77",
+      "_type": "request",
+      "parentId": "fld_8f771bebf75d48fd",
+      "name": "DELETE /application/{id}/adjudicators/{adjudicator}",
+      "description": "AdjudicatorController@destroy",
+      "url": "{{ _.base_url }}/api/v1/application/{id}/adjudicators/{adjudicator}",
+      "method": "DELETE",
+      "body": {
+        "mimeType": "none",
+        "text": ""
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 3000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_0bf4cce7a3fd49f7",
+      "_type": "request",
+      "parentId": "fld_8f771bebf75d48fd",
+      "name": "PUT /application/{id}/adjudicators/{adjudicator}",
+      "description": "AdjudicatorController@update",
+      "url": "{{ _.base_url }}/api/v1/application/{id}/adjudicators/{adjudicator}",
+      "method": "PUT",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 4000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_286a5d7938714913",
+      "_type": "request",
+      "parentId": "fld_ad48b16a5f484b24",
+      "name": "GET /application/{id}/complete",
+      "description": "ApplicationController@complete",
+      "url": "{{ _.base_url }}/api/v1/application/{id}/complete",
+      "method": "GET",
+      "body": {
+        "mimeType": "none",
+        "text": ""
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 8000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_54775eb8556843c3",
+      "_type": "request",
+      "parentId": "fld_964700828ef74612",
+      "name": "GET /application/{id}/documentation",
+      "description": "DocumentationController@show",
+      "url": "{{ _.base_url }}/api/v1/application/{id}/documentation",
+      "method": "GET",
+      "body": {
+        "mimeType": "none",
+        "text": ""
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 1000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_9baf6256bcad4c06",
+      "_type": "request",
+      "parentId": "fld_964700828ef74612",
+      "name": "POST /application/{id}/documentation",
+      "description": "DocumentationController@store",
+      "url": "{{ _.base_url }}/api/v1/application/{id}/documentation",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 2000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_269e9afcb8f04496",
+      "_type": "request",
+      "parentId": "fld_964700828ef74612",
+      "name": "GET /application/{id}/documentation.pdf",
+      "description": "DocumentationController@pdf",
+      "url": "{{ _.base_url }}/api/v1/application/{id}/documentation.pdf",
+      "method": "GET",
+      "body": {
+        "mimeType": "none",
+        "text": ""
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 3000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_1b1f681de16846f0",
+      "_type": "request",
+      "parentId": "fld_964700828ef74612",
+      "name": "POST /application/{id}/documentation/protocolize",
+      "description": "DocumentationController@protocolize",
+      "url": "{{ _.base_url }}/api/v1/application/{id}/documentation/protocolize",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 4000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_be23459b3b0c4465",
+      "_type": "request",
+      "parentId": "fld_964700828ef74612",
+      "name": "POST /application/{id}/documentation/send-to-registry",
+      "description": "DocumentationController@sendToRegistry",
+      "url": "{{ _.base_url }}/api/v1/application/{id}/documentation/send-to-registry",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 5000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_a551a390c2604c1c",
+      "_type": "request",
+      "parentId": "fld_964700828ef74612",
+      "name": "POST /application/{id}/documentation/visa",
+      "description": "DocumentationController@visa",
+      "url": "{{ _.base_url }}/api/v1/application/{id}/documentation/visa",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 6000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_b9b9beb1eaf445e6",
+      "_type": "request",
+      "parentId": "fld_d6f6cb9203584bd8",
+      "name": "GET /application/{id}/inspections",
+      "description": "InspectionController@indexByApplication",
+      "url": "{{ _.base_url }}/api/v1/application/{id}/inspections",
+      "method": "GET",
+      "body": {
+        "mimeType": "none",
+        "text": ""
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 1000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_0dbb44e3f7364a4a",
+      "_type": "request",
+      "parentId": "fld_d6f6cb9203584bd8",
+      "name": "POST /application/{id}/inspections",
+      "description": "InspectionController@storeForApplication",
+      "url": "{{ _.base_url }}/api/v1/application/{id}/inspections",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 2000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_1f9e3ce9d9244ecd",
+      "_type": "request",
+      "parentId": "fld_e85c36180c474170",
+      "name": "GET /application/{id}/person",
+      "description": "ApplicantController@showByApplication",
+      "url": "{{ _.base_url }}/api/v1/application/{id}/person",
+      "method": "GET",
+      "body": {
+        "mimeType": "none",
+        "text": ""
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 1000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_e4ab4857b1b34fe8",
+      "_type": "request",
+      "parentId": "fld_e85c36180c474170",
+      "name": "POST /application/{id}/person",
+      "description": "ApplicantController@storeForApplication",
+      "url": "{{ _.base_url }}/api/v1/application/{id}/person",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 2000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_b1d46cd5623d4bdb",
+      "_type": "request",
+      "parentId": "fld_e85c36180c474170",
+      "name": "PUT /application/{id}/person",
+      "description": "ApplicantController@updateForApplication",
+      "url": "{{ _.base_url }}/api/v1/application/{id}/person",
+      "method": "PUT",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 3000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_fbcc1f9f97934b9b",
+      "_type": "request",
+      "parentId": "fld_e85c36180c474170",
+      "name": "POST /application/{id}/person/legal-entity",
+      "description": "ApplicantController@storeLegalEntity",
+      "url": "{{ _.base_url }}/api/v1/application/{id}/person/legal-entity",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 4000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_92f3926da56d43d8",
+      "_type": "request",
+      "parentId": "fld_ad48b16a5f484b24",
+      "name": "GET /application/{id}/progress",
+      "description": "ApplicationController@progress",
+      "url": "{{ _.base_url }}/api/v1/application/{id}/progress",
+      "method": "GET",
+      "body": {
+        "mimeType": "none",
+        "text": ""
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 9000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_c4db0fdc97de4a51",
+      "_type": "request",
+      "parentId": "fld_ad48b16a5f484b24",
+      "name": "GET /application/{id}/status",
+      "description": "ApplicationController@showStatus",
+      "url": "{{ _.base_url }}/api/v1/application/{id}/status",
+      "method": "GET",
+      "body": {
+        "mimeType": "none",
+        "text": ""
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 10000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_bcbb11cdc6654d20",
+      "_type": "request",
+      "parentId": "fld_ad48b16a5f484b24",
+      "name": "POST /application/{id}/status",
+      "description": "ApplicationController@storeStatus",
+      "url": "{{ _.base_url }}/api/v1/application/{id}/status",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 11000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_5b8c88da2383454a",
+      "_type": "request",
+      "parentId": "fld_ad48b16a5f484b24",
+      "name": "PUT /application/{id}/status",
+      "description": "ApplicationController@updateStatus",
+      "url": "{{ _.base_url }}/api/v1/application/{id}/status",
+      "method": "PUT",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 12000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_7bf596f414e04cb2",
+      "_type": "request",
+      "parentId": "fld_c9dbee933f1e4b5c",
+      "name": "GET /ctus",
+      "description": "CtuController@index",
+      "url": "{{ _.base_url }}/api/v1/ctus",
+      "method": "GET",
+      "body": {
+        "mimeType": "none",
+        "text": ""
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 1000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_4732f824aaf6406f",
+      "_type": "request",
+      "parentId": "fld_c9dbee933f1e4b5c",
+      "name": "POST /ctus",
+      "description": "CtuController@store",
+      "url": "{{ _.base_url }}/api/v1/ctus",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 2000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_4634f73250ab416a",
+      "_type": "request",
+      "parentId": "fld_c9dbee933f1e4b5c",
+      "name": "GET /ctus/{id}",
+      "description": "CtuController@show",
+      "url": "{{ _.base_url }}/api/v1/ctus/{id}",
+      "method": "GET",
+      "body": {
+        "mimeType": "none",
+        "text": ""
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 3000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_b791f99562b5405d",
+      "_type": "request",
+      "parentId": "fld_c9dbee933f1e4b5c",
+      "name": "PUT /ctus/{id}",
+      "description": "CtuController@update",
+      "url": "{{ _.base_url }}/api/v1/ctus/{id}",
+      "method": "PUT",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 4000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_3a077e7835844544",
+      "_type": "request",
+      "parentId": "fld_c6b66b85dbe546fc",
+      "name": "GET /expedients/{id}",
+      "description": "ExpedientController@show",
+      "url": "{{ _.base_url }}/api/v1/expedients/{id}",
+      "method": "GET",
+      "body": {
+        "mimeType": "none",
+        "text": ""
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 1000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_bfa3426de24245c6",
+      "_type": "request",
+      "parentId": "fld_c6b66b85dbe546fc",
+      "name": "POST /expedients/{id}",
+      "description": "ExpedientController@store",
+      "url": "{{ _.base_url }}/api/v1/expedients/{id}",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 2000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_1f50312eb11149a6",
+      "_type": "request",
+      "parentId": "fld_c6b66b85dbe546fc",
+      "name": "POST /expedients/{id}/approve",
+      "description": "ExpedientController@approve",
+      "url": "{{ _.base_url }}/api/v1/expedients/{id}/approve",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 3000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_7212706ecd7c4db6",
+      "_type": "request",
+      "parentId": "fld_c6b66b85dbe546fc",
+      "name": "GET /expedients/{id}/debug",
+      "description": "ExpedientController@debug",
+      "url": "{{ _.base_url }}/api/v1/expedients/{id}/debug",
+      "method": "GET",
+      "body": {
+        "mimeType": "none",
+        "text": ""
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 4000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_1504e18e78d54c16",
+      "_type": "request",
+      "parentId": "fld_c6b66b85dbe546fc",
+      "name": "PUT /expedients/{id}/requirements",
+      "description": "ExpedientController@updateRequirements",
+      "url": "{{ _.base_url }}/api/v1/expedients/{id}/requirements",
+      "method": "PUT",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 5000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_c2661ab3f93341a1",
+      "_type": "request",
+      "parentId": "fld_c6b66b85dbe546fc",
+      "name": "GET /expedients/{id}/status",
+      "description": "ExpedientController@status",
+      "url": "{{ _.base_url }}/api/v1/expedients/{id}/status",
+      "method": "GET",
+      "body": {
+        "mimeType": "none",
+        "text": ""
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 6000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_fbcbba6691aa4f92",
+      "_type": "request",
+      "parentId": "fld_3ff774237cda420b",
+      "name": "GET /geo/municipalities/{state}",
+      "description": "GeoController@municipalities",
+      "url": "{{ _.base_url }}/api/v1/geo/municipalities/{state}",
+      "method": "GET",
+      "body": {
+        "mimeType": "none",
+        "text": ""
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 1000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_e2858ba008c94f2f",
+      "_type": "request",
+      "parentId": "fld_3ff774237cda420b",
+      "name": "GET /geo/neighborhoods",
+      "description": "GeoController@neighborhoods",
+      "url": "{{ _.base_url }}/api/v1/geo/neighborhoods",
+      "method": "GET",
+      "body": {
+        "mimeType": "none",
+        "text": ""
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 2000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_14893c5267374468",
+      "_type": "request",
+      "parentId": "fld_3ff774237cda420b",
+      "name": "GET /geo/parishes/{municipality}",
+      "description": "GeoController@parishes",
+      "url": "{{ _.base_url }}/api/v1/geo/parishes/{municipality}",
+      "method": "GET",
+      "body": {
+        "mimeType": "none",
+        "text": ""
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 3000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_9c024f7a6ab744ec",
+      "_type": "request",
+      "parentId": "fld_3ff774237cda420b",
+      "name": "GET /geo/sectors/{parish}",
+      "description": "GeoController@sectors",
+      "url": "{{ _.base_url }}/api/v1/geo/sectors/{parish}",
+      "method": "GET",
+      "body": {
+        "mimeType": "none",
+        "text": ""
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 4000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_9f5e934b481c4321",
+      "_type": "request",
+      "parentId": "fld_3ff774237cda420b",
+      "name": "GET /geo/sectors/{sector}/ctus",
+      "description": "GeoController@ctusBySector",
+      "url": "{{ _.base_url }}/api/v1/geo/sectors/{sector}/ctus",
+      "method": "GET",
+      "body": {
+        "mimeType": "none",
+        "text": ""
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 5000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_d2e315b1175c43ee",
+      "_type": "request",
+      "parentId": "fld_3ff774237cda420b",
+      "name": "GET /geo/states",
+      "description": "GeoController@states",
+      "url": "{{ _.base_url }}/api/v1/geo/states",
+      "method": "GET",
+      "body": {
+        "mimeType": "none",
+        "text": ""
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 6000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_8d7b97e933504c46",
+      "_type": "request",
+      "parentId": "fld_d6f6cb9203584bd8",
+      "name": "DELETE /inspections/{id}",
+      "description": "InspectionController@destroy",
+      "url": "{{ _.base_url }}/api/v1/inspections/{id}",
+      "method": "DELETE",
+      "body": {
+        "mimeType": "none",
+        "text": ""
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 3000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_6fb6d878fb4a455d",
+      "_type": "request",
+      "parentId": "fld_d6f6cb9203584bd8",
+      "name": "GET /inspections/{id}",
+      "description": "InspectionController@show",
+      "url": "{{ _.base_url }}/api/v1/inspections/{id}",
+      "method": "GET",
+      "body": {
+        "mimeType": "none",
+        "text": ""
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 4000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_771ef6631bcf427d",
+      "_type": "request",
+      "parentId": "fld_d6f6cb9203584bd8",
+      "name": "POST /inspections/{id}/basic-info",
+      "description": "InspectionController@updateBasicInfo",
+      "url": "{{ _.base_url }}/api/v1/inspections/{id}/basic-info",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 5000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_7a1eef9379944b08",
+      "_type": "request",
+      "parentId": "fld_d6f6cb9203584bd8",
+      "name": "POST /inspections/{id}/benefactions",
+      "description": "InspectionController@updateBenefactions",
+      "url": "{{ _.base_url }}/api/v1/inspections/{id}/benefactions",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 6000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_d430959aa9c640a2",
+      "_type": "request",
+      "parentId": "fld_d6f6cb9203584bd8",
+      "name": "POST /inspections/{id}/boundaries",
+      "description": "InspectionController@updateBoundaries",
+      "url": "{{ _.base_url }}/api/v1/inspections/{id}/boundaries",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 7000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_1d892b65f0e04e16",
+      "_type": "request",
+      "parentId": "fld_d6f6cb9203584bd8",
+      "name": "POST /inspections/{id}/culminate",
+      "description": "InspectionController@culminate",
+      "url": "{{ _.base_url }}/api/v1/inspections/{id}/culminate",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 8000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_6a429d4279744f96",
+      "_type": "request",
+      "parentId": "fld_d6f6cb9203584bd8",
+      "name": "POST /inspections/{id}/improvements",
+      "description": "InspectionController@updateImprovements",
+      "url": "{{ _.base_url }}/api/v1/inspections/{id}/improvements",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 9000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_c187d63c63084a27",
+      "_type": "request",
+      "parentId": "fld_d6f6cb9203584bd8",
+      "name": "POST /inspections/{id}/land-data",
+      "description": "InspectionController@updateLandData",
+      "url": "{{ _.base_url }}/api/v1/inspections/{id}/land-data",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 10000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_e502d16170b64d48",
+      "_type": "request",
+      "parentId": "fld_d6f6cb9203584bd8",
+      "name": "POST /inspections/{id}/operational-data",
+      "description": "InspectionController@updateOperationalData",
+      "url": "{{ _.base_url }}/api/v1/inspections/{id}/operational-data",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 11000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_be8ef1f0a8a74fd1",
+      "_type": "request",
+      "parentId": "fld_edfb18b3b10a45da",
+      "name": "GET /is_authenticated",
+      "description": "AuthController@is_authenticated",
+      "url": "{{ _.base_url }}/api/v1/is_authenticated",
+      "method": "GET",
+      "body": {
+        "mimeType": "none",
+        "text": ""
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 1000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_f037a91bf35e4484",
+      "_type": "request",
+      "parentId": "fld_e85c36180c474170",
+      "name": "GET /persons",
+      "description": "ApplicantController@index",
+      "url": "{{ _.base_url }}/api/v1/persons",
+      "method": "GET",
+      "body": {
+        "mimeType": "none",
+        "text": ""
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 5000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_680e3b716d20427c",
+      "_type": "request",
+      "parentId": "fld_e85c36180c474170",
+      "name": "POST /persons",
+      "description": "ApplicantController@store",
+      "url": "{{ _.base_url }}/api/v1/persons",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 6000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_1a02e39395534859",
+      "_type": "request",
+      "parentId": "fld_c6b66b85dbe546fc",
+      "name": "GET /requirements",
+      "description": "ExpedientController@indexRequirements",
+      "url": "{{ _.base_url }}/api/v1/requirements",
+      "method": "GET",
+      "body": {
+        "mimeType": "none",
+        "text": ""
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 7000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_6459cf69c29147c6",
+      "_type": "request",
+      "parentId": "fld_edfb18b3b10a45da",
+      "name": "POST /sign_in",
+      "description": "AuthController@login",
+      "url": "{{ _.base_url }}/api/v1/sign_in",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"usuario@ejemplo.com\",\n  \"password\": \"clave\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "x-system_id",
+          "value": "{{ _.system_id }}"
+        }
+      ],
+      "authentication": {
+        "type": "none"
+      },
+      "metaSortKey": 2000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_d968a650fd614026",
+      "_type": "request",
+      "parentId": "fld_edfb18b3b10a45da",
+      "name": "POST /sign_out",
+      "description": "AuthController@logout",
+      "url": "{{ _.base_url }}/api/v1/sign_out",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 3000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_f155e2f0dc5b49b9",
+      "_type": "request",
+      "parentId": "fld_8e116a1379224df1",
+      "name": "GET /users",
+      "description": "UserController@index",
+      "url": "{{ _.base_url }}/api/v1/users",
+      "method": "GET",
+      "body": {
+        "mimeType": "none",
+        "text": ""
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 1000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_08f4e5b4451e41ce",
+      "_type": "request",
+      "parentId": "fld_8e116a1379224df1",
+      "name": "POST /users",
+      "description": "UserController@store",
+      "url": "{{ _.base_url }}/api/v1/users",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 2000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_0b295290ab6241a6",
+      "_type": "request",
+      "parentId": "fld_8e116a1379224df1",
+      "name": "GET /users/{id}",
+      "description": "UserController@show",
+      "url": "{{ _.base_url }}/api/v1/users/{id}",
+      "method": "GET",
+      "body": {
+        "mimeType": "none",
+        "text": ""
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 3000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_a792c8caaf6a44b6",
+      "_type": "request",
+      "parentId": "fld_8e116a1379224df1",
+      "name": "PUT /users/{id}",
+      "description": "UserController@update",
+      "url": "{{ _.base_url }}/api/v1/users/{id}",
+      "method": "PUT",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 4000,
+      "isPrivate": false,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingRebuildPath": true,
+      "settingFollowRedirects": "global"
+    }
+  ]
+}
