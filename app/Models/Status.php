@@ -10,7 +10,11 @@ class Status extends Model
     protected $table = 'statuses';
     public $timestamps = false;
 
-    protected $fillable = ['id', 'name'];
+    protected $fillable = ['id', 'name', 'is_active'];
+
+    protected $casts = [
+        'is_active' => 'boolean',
+    ];
 
     /* ============================================================
      |  CONSTANTES DE ESTATUS

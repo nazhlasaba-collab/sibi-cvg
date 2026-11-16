@@ -68,6 +68,53 @@ class DocumentationController extends ApiController
     }
 
     /**
+     * GET /api/v1/application/{id}/documentation/progress
+     * Documento exige inspección culminada; visado exige documento; registro exige visado; protocolizar exige registro.
+     */
+    public function progress(string $applicationId)
+    {
+        $application = Application::find($applicationId);
+        if (! $application) {
+            return $this->returnOne('Debe registrar la solicitud antes de continuar.', 404, $this->emptyDocumentationProgress());
+        }
+
+        $documentation = Documentation::where('application_id', $application->id)->first();
+        $inspeccionCulminada = $this->culminatedInspection($application->id) !== null;
+        $documento = $documentation !== null && filled($documentation->pdf_path);
+        $visado = $documentation !== null && $documentation->review_date !== null;
+        $registro = $documentation !== null && $documentation->sent_to_notary_date !== null;
+        $protocolizado = $documentation !== null && strtoupper((string) $documentation->is_notarized) === 'S';
+
+        return $this->returnOne('Avance del documento obtenido.', 200, [
+            'application_id'        => $application->id,
+            'inspeccion_culminada'  => $inspeccionCulminada,
+            'documento'             => $documento,
+            'visado'                => $visado,
+            'registro'              => $registro,
+            'protocolizado'         => $protocolizado,
+            'can_documento'         => $inspeccionCulminada,
+            'can_visado'            => $documento,
+            'can_registro'          => $visado,
+            'can_protocolizado'     => $registro,
+        ]);
+    }
+
+    protected function emptyDocumentationProgress(): array
+    {
+        return [
+            'inspeccion_culminada' => false,
+            'documento'            => false,
+            'visado'               => false,
+            'registro'             => false,
+            'protocolizado'        => false,
+            'can_documento'        => false,
+            'can_visado'           => false,
+            'can_registro'         => false,
+            'can_protocolizado'    => false,
+        ];
+    }
+
+    /**
      * POST /api/v1/application/{id}/documentation
      */
     public function store(HttpRequest $http, string $applicationId)
@@ -96,6 +143,14 @@ class DocumentationController extends ApiController
 
         if (! $formatId) {
             return $this->returnOne('No hay un formato de adjudicación activo para esta solicitud.', 422, null);
+        }
+
+        if ($existing && $existing->is_notarized === 'S') {
+            return $this->returnOne(
+                'Para ver el contenido de este documento vaya al archivo físico',
+                200,
+                $this->payload($application, $inspection, $existing, true)
+            );
         }
 
         $documentation = $existing ?? new Documentation(['application_id' => $application->id]);
@@ -372,7 +427,9 @@ class DocumentationController extends ApiController
             'application_id'       => $application->id,
             'format_id'            => $documentation->format_id,
             'inspection_end_date'  => optional($inspection?->end_date)->format('Y-m-d'),
-            'document'             => $documentation->document,
+            'document'             => $documentation->is_notarized === 'S'
+                ? 'Para ver el contenido de este documento vaya al archivo físico'
+                : $documentation->document,
             'saved'                => $saved,
             'generation_date'      => optional($documentation->generation_date)->format('Y-m-d'),
             'generation_time'      => $documentation->generation_time,

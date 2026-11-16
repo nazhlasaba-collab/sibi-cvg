@@ -137,7 +137,7 @@ class ApplicationController extends ApiController
      */
     public function statusesCatalog()
     {
-        $statuses = Status::orderBy('id')->get(['id', 'name']);
+        $statuses = Status::where('is_active', true)->orderBy('id')->get(['id', 'name']);
         return $this->returnOne('Catálogo de estatus obtenido.', 200, $statuses);
     }
 
@@ -472,6 +472,10 @@ class ApplicationController extends ApiController
             return $this->returnOne('La solicitud ya tiene este estatus.', 409, null);
         }
 
+        if (! Status::where('id', $data['status_id'])->where('is_active', true)->exists()) {
+            return $this->returnOne('El estatus está inactivo.', 422, null);
+        }
+
         ApplicationStatus::create([
             'application_id' => $application->id,
             'status_id'      => $data['status_id'],
@@ -518,6 +522,10 @@ class ApplicationController extends ApiController
         }
 
         $newStatusId = $data['status_id'] ?? $current->status_id;
+        if ((int) $newStatusId !== (int) $current->status_id && ! Status::where('id', $newStatusId)->where('is_active', true)->exists()) {
+            return $this->returnOne('El estatus está inactivo.', 422, null);
+        }
+
         if ((int) $newStatusId !== (int) $current->status_id) {
             $taken = ApplicationStatus::query()
                 ->where('application_id', $application->id)

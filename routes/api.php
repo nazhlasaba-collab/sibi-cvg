@@ -11,6 +11,12 @@ use App\Http\Controllers\DocumentationController;
 use App\Http\Controllers\InspectionController;
 use App\Http\Controllers\GeoController;
 use App\Http\Controllers\CtuController;
+use App\Http\Controllers\RequirementController;
+use App\Http\Controllers\AuthorityController;
+use App\Http\Controllers\RegistryController;
+use App\Http\Controllers\CadastralCodeController;
+use App\Http\Controllers\DocumentFormatController;
+use App\Http\Controllers\StatusController;
 
 // ============================
 //  Auth
@@ -31,8 +37,56 @@ Route::middleware(['auth:sanctum', 'system'])->group(function () {
 
         Route::get('/ctus', [CtuController::class, 'index']);
         Route::post('/ctus', [CtuController::class, 'store']);
+        Route::get('/ctus/{id}/sectors', [CtuController::class, 'sectors']);
+        Route::post('/ctus/{id}/sectors', [CtuController::class, 'storeSector']);
+        Route::put('/ctus/{id}/sectors/{sector}', [CtuController::class, 'updateSector']);
         Route::get('/ctus/{id}', [CtuController::class, 'show']);
         Route::put('/ctus/{id}', [CtuController::class, 'update']);
+
+        Route::get('/requirements/manage', [RequirementController::class, 'index']);
+        Route::post('/requirements', [RequirementController::class, 'store']);
+        Route::get('/requirements/{id}', [RequirementController::class, 'show']);
+        Route::put('/requirements/{id}', [RequirementController::class, 'update']);
+
+        Route::get('/authorities', [AuthorityController::class, 'index']);
+        Route::post('/authorities', [AuthorityController::class, 'store']);
+        Route::get('/authorities/{id}', [AuthorityController::class, 'show']);
+        Route::put('/authorities/{id}', [AuthorityController::class, 'update']);
+
+        Route::get('/registries', [RegistryController::class, 'index']);
+        Route::post('/registries', [RegistryController::class, 'store']);
+        Route::get('/registries/{id}/sectors', [RegistryController::class, 'sectors']);
+        Route::post('/registries/{id}/sectors', [RegistryController::class, 'storeSector']);
+        Route::get('/registries/{id}', [RegistryController::class, 'show']);
+        Route::put('/registries/{id}', [RegistryController::class, 'update']);
+
+        Route::post('/cadastral-codes', [CadastralCodeController::class, 'store']);
+        Route::get('/cadastral-codes/states', [CadastralCodeController::class, 'states']);
+        Route::post('/cadastral-codes/states', [CadastralCodeController::class, 'storeState']);
+        Route::get('/cadastral-codes/states/{id}', [CadastralCodeController::class, 'showState']);
+        Route::put('/cadastral-codes/states/{id}', [CadastralCodeController::class, 'updateState']);
+        Route::get('/cadastral-codes/municipalities', [CadastralCodeController::class, 'municipalities']);
+        Route::post('/cadastral-codes/municipalities', [CadastralCodeController::class, 'storeMunicipality']);
+        Route::get('/cadastral-codes/municipalities/{id}', [CadastralCodeController::class, 'showMunicipality']);
+        Route::put('/cadastral-codes/municipalities/{id}', [CadastralCodeController::class, 'updateMunicipality']);
+        Route::get('/cadastral-codes/parishes', [CadastralCodeController::class, 'parishes']);
+        Route::post('/cadastral-codes/parishes', [CadastralCodeController::class, 'storeParish']);
+        Route::get('/cadastral-codes/parishes/{id}', [CadastralCodeController::class, 'showParish']);
+        Route::put('/cadastral-codes/parishes/{id}', [CadastralCodeController::class, 'updateParish']);
+        Route::get('/cadastral-codes/sectors', [CadastralCodeController::class, 'sectors']);
+        Route::post('/cadastral-codes/sectors', [CadastralCodeController::class, 'storeSector']);
+        Route::get('/cadastral-codes/sectors/{id}', [CadastralCodeController::class, 'showSector']);
+        Route::put('/cadastral-codes/sectors/{id}', [CadastralCodeController::class, 'updateSector']);
+
+        Route::get('/document-formats', [DocumentFormatController::class, 'index']);
+        Route::post('/document-formats', [DocumentFormatController::class, 'store']);
+        Route::get('/document-formats/{id}', [DocumentFormatController::class, 'show']);
+        Route::put('/document-formats/{id}', [DocumentFormatController::class, 'update']);
+
+        Route::get('/statuses', [StatusController::class, 'index']);
+        Route::post('/statuses', [StatusController::class, 'store']);
+        Route::get('/statuses/{id}', [StatusController::class, 'show']);
+        Route::put('/statuses/{id}', [StatusController::class, 'update']);
     });
 
     // ---- GEOGRAPHY ----
@@ -107,6 +161,7 @@ Route::middleware(['auth:sanctum', 'system'])->group(function () {
     Route::middleware('module:inspection.view')->group(function () {
         Route::get('/application/{id}/inspections', [InspectionController::class, 'indexByApplication']);
         Route::get('/inspections/{id}', [InspectionController::class, 'show']);
+        Route::get('/inspections/{id}/progress', [InspectionController::class, 'progress']);
     });
 
     Route::middleware('module:inspection.edit')->group(function () {
@@ -127,6 +182,7 @@ Route::middleware(['auth:sanctum', 'system'])->group(function () {
     // ---- DOCUMENT---
     Route::middleware('module:document.view')->group(function () {
         Route::get('/application/{id}/documentation', [DocumentationController::class, 'show']);
+        Route::get('/application/{id}/documentation/progress', [DocumentationController::class, 'progress']);
         Route::get('/application/{id}/documentation.pdf', [DocumentationController::class, 'pdf']);
     });
     

@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Ctu;
+use App\Models\SectorUd;
 use Illuminate\Http\Request as HttpRequest;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 class CtuController extends ApiController
@@ -63,6 +65,215 @@ class CtuController extends ApiController
         $ctu->update($data);
 
         return $this->returnOne('CTU actualizado correctamente.', 200, $ctu->fresh());
+    }
+
+    /**
+     * GET /api/v1/ctus/{id}/sectors
+     * Sectores asociados al CTU, con estado, municipio y parroquia.
+     */
+    public function sectors(int $id)
+    {
+        $ctu = Ctu::find($id);
+        if (! $ctu) {
+            return $this->returnOne('CTU no encontrado.', 404, null);
+        }
+
+        $links = DB::connection('sibi')->table('ctu_sectors')
+            ->where('ctu_id', $ctu->id)
+            ->where('status', self::ACTIVE)
+            ->orderBy('sector_id')
+            ->get();
+
+        return $this->returnOne('UD asociados al CTU obtenidos.', 200, $this->sectorScreen($ctu, $links));
+    }
+
+    /**
+     * POST /api/v1/ctus/{id}/sectors
+     */
+    public function storeSector(HttpRequest $http, int $id)
+    {
+        $ctu = Ctu::find($id);
+        if (! $ctu) {
+            return $this->returnOne('CTU no encontrado.', 404, null);
+        }
+
+        $validator = Validator::make($http->all(), [
+            'state_id'        => 'required|integer|exists:ambiente.states,id',
+            'municipality_id' => 'required|integer|exists:ambiente.municipalities,id',
+            'parish_id'       => 'required|integer|exists:ambiente.parishes,id',
+            'sector_id'       => 'required|integer|exists:ambiente.sectors,id',
+        ]);
+
+        if ($validator->fails()) {
+            return $this->returnOne('Errores de validación.', 422, $validator->errors());
+        }
+
+        $data = $validator->validated();
+        $sector = $this->sectorInLocation($data['state_id'], $data['municipality_id'], $data['parish_id'], $data['sector_id']);
+        if (! $sector) {
+            return $this->returnOne('El sector no pertenece a la parroquia, municipio y estado indicados.', 422, null);
+        }
+
+        $existing = DB::connection('sibi')->table('ctu_sectors')
+            ->where('ctu_id', $ctu->id)
+            ->where('sector_id', $sector->id)
+            ->first();
+
+        if ($existing && ($existing->status ?? self::ACTIVE) === self::ACTIVE) {
+            return $this->returnOne('Este sector ya está asociado al CTU.', 409, null);
+        }
+
+        if ($existing) {
+            DB::connection('sibi')->table('ctu_sectors')
+                ->where('ctu_id', $ctu->id)
+                ->where('sector_id', $sector->id)
+                ->update([
+                    'status'     => self::ACTIVE,
+                    'updated_at' => now(),
+                ]);
+        } else {
+            DB::connection('sibi')->table('ctu_sectors')->insert([
+                'ctu_id'     => $ctu->id,
+                'sector_id'  => $sector->id,
+                'status'     => self::ACTIVE,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        return $this->returnOne('Sector asociado al CTU.', 201, $this->currentSectors($ctu));
+    }
+
+    /**
+     * PUT /api/v1/ctus/{id}/sectors/{sector}
+     * Cambia el sector asociado.
+     */
+    public function updateSector(HttpRequest $http, int $id, int $sector)
+    {
+        $ctu = Ctu::find($id);
+        if (! $ctu) {
+            return $this->returnOne('CTU no encontrado.', 404, null);
+        }
+
+        $link = DB::connection('sibi')->table('ctu_sectors')
+            ->where('ctu_id', $ctu->id)
+            ->where('sector_id', $sector)
+            ->first();
+
+        if (! $link) {
+            return $this->returnOne('Este sector no está asociado al CTU.', 404, null);
+        }
+
+        $validator = Validator::make($http->all(), [
+            'state_id'        => 'sometimes|required|integer|exists:ambiente.states,id',
+            'municipality_id' => 'sometimes|required|integer|exists:ambiente.municipalities,id',
+            'parish_id'       => 'sometimes|required|integer|exists:ambiente.parishes,id',
+            'sector_id'       => 'sometimes|required|integer|exists:ambiente.sectors,id',
+        ]);
+
+        if ($validator->fails()) {
+            return $this->returnOne('Errores de validación.', 422, $validator->errors());
+        }
+
+        $data = $validator->validated();
+        if ($data === []) {
+            return $this->returnOne('No hay datos para actualizar.', 422, null);
+        }
+
+        $current = SectorUd::with('parish.municipality')->find($sector);
+        $stateId = $data['state_id'] ?? $current?->parish?->municipality?->state_id;
+        $municipalityId = $data['municipality_id'] ?? $current?->parish?->municipality_id;
+        $parishId = $data['parish_id'] ?? $current?->parish_id;
+        $sectorId = $data['sector_id'] ?? $sector;
+
+        $newSector = $this->sectorInLocation($stateId, $municipalityId, $parishId, $sectorId);
+        if (! $newSector) {
+            return $this->returnOne('El sector no pertenece a la parroquia, municipio y estado indicados.', 422, null);
+        }
+
+        if ((int) $newSector->id !== (int) $sector) {
+            $taken = DB::connection('sibi')->table('ctu_sectors')
+                ->where('ctu_id', $ctu->id)
+                ->where('sector_id', $newSector->id)
+                ->exists();
+
+            if ($taken) {
+                return $this->returnOne('Este sector ya está asociado al CTU.', 409, null);
+            }
+        }
+
+        DB::connection('sibi')->table('ctu_sectors')
+            ->where('ctu_id', $ctu->id)
+            ->where('sector_id', $sector)
+            ->update([
+                'sector_id'  => $newSector->id,
+                'updated_at' => now(),
+            ]);
+
+        $fresh = DB::connection('sibi')->table('ctu_sectors')
+            ->where('ctu_id', $ctu->id)
+            ->where('sector_id', $newSector->id)
+            ->first();
+
+        return $this->returnOne('Sector del CTU actualizado.', 200, $this->sectorPayload($ctu->id, $fresh));
+    }
+
+    protected function sectorInLocation($stateId, $municipalityId, $parishId, $sectorId): ?SectorUd
+    {
+        $sector = SectorUd::with('parish.municipality.state')->find($sectorId);
+        if (! $sector || ! $sector->parish || ! $sector->parish->municipality || ! $sector->parish->municipality->state) {
+            return null;
+        }
+
+        $matches = (int) $sector->parish_id === (int) $parishId
+            && (int) $sector->parish->municipality_id === (int) $municipalityId
+            && (int) $sector->parish->municipality->state_id === (int) $stateId;
+
+        return $matches ? $sector : null;
+    }
+
+    protected function sectorPayload(int $ctuId, ?object $link): ?array
+    {
+        if (! $link) {
+            return null;
+        }
+
+        $sector = SectorUd::with('parish.municipality.state')->find($link->sector_id);
+        $parish = $sector?->parish;
+        $municipality = $parish?->municipality;
+        $state = $municipality?->state;
+
+        return [
+            'state'        => $state ? ['id' => $state->id, 'name' => $state->name] : null,
+            'municipality' => $municipality ? ['id' => $municipality->id, 'name' => $municipality->name] : null,
+            'parish'       => $parish ? ['id' => $parish->id, 'name' => $parish->name] : null,
+            'sector'       => $sector ? [
+                'id'   => $sector->id,
+                'code' => $sector->code,
+                'name' => $sector->name,
+            ] : ['id' => (int) $link->sector_id, 'code' => null, 'name' => null],
+        ];
+    }
+
+    protected function currentSectors(Ctu $ctu): array
+    {
+        $links = DB::connection('sibi')->table('ctu_sectors')
+            ->where('ctu_id', $ctu->id)
+            ->where('status', self::ACTIVE)
+            ->orderBy('sector_id')
+            ->get();
+
+        return $this->sectorScreen($ctu, $links);
+    }
+
+    protected function sectorScreen(Ctu $ctu, $links): array
+    {
+        return [
+            'id'           => $ctu->id,
+            'partner_code' => $ctu->partner_code,
+            'name'         => $ctu->name,
+            'sectors'      => $links->map(fn ($link) => $this->sectorPayload($ctu->id, $link))->filter()->values(),
+        ];
     }
 
     protected function rules(?int $ignoreId = null, bool $partial = false): array

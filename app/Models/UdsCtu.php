@@ -13,5 +13,5 @@ class UdsCtu extends Model
     public $timestamps = true;
     protected $primaryKey = null;
 
-    protected $fillable = ['sector_id', 'ctu_id'];
+    protected $fillable = ['sector_id', 'ctu_id', 'status'];
 }

@@ -13,6 +13,9 @@ use Spatie\Permission\Exceptions\RoleDoesNotExist;
 
 class UserController extends ApiController
 {
+    /** Bienes Inmuebles. */
+    private const REAL_ESTATE_SYSTEM_ID = 6;
+
     public function index(Request $request)
     {
         $actorSystemUser = $this->actorInSystem($request);
@@ -21,7 +24,7 @@ class UserController extends ApiController
         }
 
         $users = SystemUser::with('user')
-            ->where('system_id', $actorSystemUser->system_id)
+            ->where('system_id', self::REAL_ESTATE_SYSTEM_ID)
             ->orderBy('id')
             ->get()
             ->map(fn (SystemUser $systemUser) => $this->userPayload($systemUser));
@@ -36,7 +39,10 @@ class UserController extends ApiController
             return $actorSystemUser;
         }
 
-        $systemUser = $this->systemUserInActorSystem($actorSystemUser, $id);
+        $systemUser = SystemUser::with('user')
+            ->where('system_id', self::REAL_ESTATE_SYSTEM_ID)
+            ->where('user_id', $id)
+            ->first();
         if (! $systemUser) {
             return $this->returnOne('Usuario no encontrado.', 404, null);
         }

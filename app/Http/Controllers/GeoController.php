@@ -61,6 +61,7 @@ class GeoController extends ApiController
 
         $ctuIds = DB::connection('sibi')->table('ctu_sectors')
             ->where('sector_id', $sectorModel->id)
+            ->where('status', self::ACTIVE)
             ->pluck('ctu_id');
 
         $ctus = Ctu::whereIn('id', $ctuIds)

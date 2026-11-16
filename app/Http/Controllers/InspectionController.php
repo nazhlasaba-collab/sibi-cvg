@@ -418,6 +418,53 @@ class InspectionController extends ApiController
             new InspectionResource($inspection));
     }
 
+    /**
+     * GET /api/v1/inspections/{id}/progress
+     * Cada paso exige el anterior: información básica, linderos, bienhechurías, terreno y datos operativos.
+     */
+    public function progress(int $id)
+    {
+        $inspection = Inspection::find($id);
+        if (! $inspection) {
+            return $this->returnOne('Debe registrar la inspección antes de continuar.', 404, [
+                'inspeccion'            => false,
+                'info_basica'           => false,
+                'linderos'              => false,
+                'bienhechurias'         => false,
+                'datos_terreno'         => false,
+                'datos_operativos'      => false,
+                'can_info_basica'       => false,
+                'can_linderos'          => false,
+                'can_bienhechurias'     => false,
+                'can_datos_terreno'     => false,
+                'can_datos_operativos'  => false,
+            ]);
+        }
+
+        $inspeccion = true;
+        $infoBasica = CadastralCode::where('inspection_id', $inspection->id)->exists();
+        $linderos = Boundary::where('inspection_id', $inspection->id)->exists();
+        $bienhechurias = Improvement::where('inspection_id', $inspection->id)->exists();
+        $datosTerreno = LandData::where('inspection_id', $inspection->id)->exists();
+        $datosOperativos = OperationalData::where('inspection_id', $inspection->id)->exists();
+
+        return $this->returnOne('Avance de la inspección obtenido.', 200, [
+            'inspection_id'         => $inspection->id,
+            'application_id'        => $inspection->application_id,
+            'inspeccion'            => $inspeccion,
+            'info_basica'           => $infoBasica,
+            'linderos'              => $linderos,
+            'bienhechurias'         => $bienhechurias,
+            'datos_terreno'         => $datosTerreno,
+            'datos_operativos'      => $datosOperativos,
+            'can_info_basica'       => $inspeccion,
+            'can_linderos'          => $infoBasica,
+            'can_bienhechurias'     => $linderos,
+            'can_datos_terreno'     => $bienhechurias,
+            'can_datos_operativos'  => $datosTerreno,
+        ]);
+    }
+
     /** POST /sibi/application/{id}/inspections */
     public function storeForApplication(StoreInspectionRequest $httpRequest, string $applicationId)
     {
@@ -510,6 +557,10 @@ class InspectionController extends ApiController
         $inspection = Inspection::find($id);
         if (! $inspection) return $this->returnOne('Inspección no encontrada.', 404, null);
         if ($err = $this->ensureEditable($inspection, $req)) return $err;
+
+        if (! CadastralCode::where('inspection_id', $inspection->id)->exists()) {
+            return $this->returnOne('Debe registrar la información básica antes de los linderos.', 422, null);
+        }
 
         DB::connection('sibi')->beginTransaction();
         try {
@@ -729,6 +780,10 @@ class InspectionController extends ApiController
         if (! $inspection) return $this->returnOne('Inspección no encontrada.', 404, null);
         if ($err = $this->ensureEditable($inspection, $req)) return $err;
 
+        if (! LandData::where('inspection_id', $inspection->id)->exists()) {
+            return $this->returnOne('Debe registrar los datos del terreno antes de los datos operativos.', 422, null);
+        }
+
         $data   = $req->validated();
         $status = InspectionStatusEnum::fromValue($data['status']);
         unset($data['status'], $data['occupant_full_name'], $data['occupant_id_number']);
@@ -781,6 +836,10 @@ class InspectionController extends ApiController
 
         if ($inspection->isCulminada()) {
             return $this->returnOne('La inspección ya está culminada.', 422, null);
+        }
+
+        if (! OperationalData::where('inspection_id', $inspection->id)->exists()) {
+            return $this->returnOne('Debe registrar los datos operativos antes de culminar la inspección.', 422, null);
         }
 
         DB::connection('sibi')->beginTransaction();

@@ -18,8 +18,10 @@ class Municipality extends Model
     protected $fillable = [
         "id",
         "name",
+        "cod_municipality",
         "state_id",
         "status",
+        "name_user_created",
         "name_user_updated"
     ];
 

@@ -12,5 +12,5 @@ class RegistrySector extends Model
     public $timestamps = false;
     protected $primaryKey = null;
 
-    protected $fillable = ['sector_id', 'registry_id'];
+    protected $fillable = ['sector_id', 'registry_id', 'status'];
 }
