@@ -139,7 +139,57 @@ class DocumentationController extends ApiController
 
         $format = $this->documents->activeFormat($application);
         $existing = Documentation::where('application_id', $application->id)->first();
-        $formatId = $format?->format_id ?: $existing?->format_id;
+        if ($existing && ! $this->actorIsAdmin($http)) {
+            return $this->returnOne('No posee los permisos para realizar esta acción.', 403, null);
+        }
+
+        return $this->saveDocument($http, $application, $inspection, $existing, $format?->format_id);
+    }
+
+    /**
+     * PUT /api/v1/application/{id}/documentation
+     * Solo el administrador puede modificar un documento ya generado.
+     */
+    public function update(HttpRequest $http, string $applicationId)
+    {
+        $application = Application::find($applicationId);
+        if (! $application) {
+            return $this->returnOne('Solicitud no encontrada.', 404, null);
+        }
+
+        if (! $this->actorIsAdmin($http)) {
+            return $this->returnOne('No posee los permisos para realizar esta acción.', 403, null);
+        }
+
+        $inspection = $this->culminatedInspection($applicationId);
+        if (! $inspection) {
+            return $this->returnOne('Debe culminar la inspección antes de generar el documento.', 422, null);
+        }
+
+        $existing = Documentation::where('application_id', $application->id)->first();
+        if (! $existing) {
+            return $this->returnOne('Debe generar el documento de adjudicación antes de editarlo.', 422, null);
+        }
+
+        $validator = Validator::make($http->all(), [
+            'document' => 'required|string',
+        ]);
+
+        if ($validator->fails()) {
+            return $this->returnOne('Errores de validación.', 422, $validator->errors());
+        }
+
+        return $this->saveDocument($http, $application, $inspection, $existing, $existing->format_id);
+    }
+
+    protected function saveDocument(
+        HttpRequest $http,
+        Application $application,
+        Inspection $inspection,
+        ?Documentation $existing,
+        ?int $activeFormatId
+    ) {
+        $formatId = $activeFormatId ?: $existing?->format_id;
 
         if (! $formatId) {
             return $this->returnOne('No hay un formato de adjudicación activo para esta solicitud.', 422, null);
@@ -553,6 +603,24 @@ class DocumentationController extends ApiController
         }
 
         return SystemUser::find($tokenData->tokenable_id)?->user_id;
+    }
+
+    protected function actorIsAdmin(HttpRequest $http): bool
+    {
+        $token = $http->bearerToken();
+        if (! $token || ! str_contains($token, '|')) {
+            return false;
+        }
+
+        $tokenData = PersonalAccessToken::where('token', hash('sha256', explode('|', $token, 2)[1]))->first();
+        if (! $tokenData) {
+            return false;
+        }
+
+        return SystemUser::where('id', $tokenData->tokenable_id)
+            ->where('status', self::ACTIVE)
+            ->first()
+            ?->hasRole('admin') ?? false;
     }
 
     protected function cleanHtml(string $html): string

@@ -26,6 +26,7 @@ class StatusSeeder extends Seeder
             ['id' => 11, 'name' => 'Doc. Aclaratorio en registro'],
             ['id' => 12, 'name' => 'Doc. Aclaratorio Protocolizado'],
             ['id' => 13, 'name' => 'Solicitud Inactiva'],
+            ['id' => 14, 'name' => 'Solicitud en observación'],
         ];
 
         foreach ($statuses as $status) {

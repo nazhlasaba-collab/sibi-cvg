@@ -33,6 +33,7 @@ class ApplicationController extends ApiController
                 'adjudication',
                 'regularizationType',
                 'inspections.cadastralCode',
+                'inspections.observedCadastralCode',
                 'currentStatus.status',
             ]);
 
@@ -221,6 +222,8 @@ class ApplicationController extends ApiController
             return $this->returnOne('Solicitud no encontrada.', 404, null);
         }
 
+        $application->load(['inspections.cadastralCode', 'inspections.observedCadastralCode']);
+        $this->attachCadastralCode(collect([$application]));
         $this->attachLocation(collect([$application]));
 
         return $this->returnOne('Solicitud obtenida.', 200, $application);
@@ -690,10 +693,15 @@ class ApplicationController extends ApiController
             return;
         }
 
-        $query->whereHas('inspections.cadastralCode', function ($code) use ($filters) {
+        $matchCode = function ($code) use ($filters) {
             foreach ($filters as $column => $value) {
                 $code->where($column, 'ilike', '%' . $value . '%');
             }
+        };
+
+        $query->where(function ($outer) use ($matchCode) {
+            $outer->whereHas('inspections.cadastralCode', $matchCode)
+                ->orWhereHas('inspections.observedCadastralCode', $matchCode);
         });
     }
 
@@ -706,20 +714,39 @@ class ApplicationController extends ApiController
                 ->filter()
                 ->first();
 
+            $observed = false;
+            if (! $code) {
+                $code = $application->inspections
+                    ->sortByDesc('id')
+                    ->map(fn ($inspection) => $inspection->observedCadastralCode)
+                    ->filter()
+                    ->first();
+                $observed = $code !== null;
+            }
+
+            $payload = null;
+            if ($code) {
+                $payload = [
+                    'state_code'        => $code->state_code,
+                    'municipality_code' => $code->municipality_code,
+                    'parr'              => $code->parish_code,
+                    'parish_code'       => $code->parish_code,
+                    'amb'               => $code->amb,
+                    'sector_code'       => $code->sector_code,
+                    'manz'              => $code->manz,
+                    'par'               => $code->par,
+                    'sbp'               => $code->sbp,
+                    'niv'               => $code->niv,
+                    'und'               => $code->und,
+                ];
+                if ($observed) {
+                    $payload['observed'] = true;
+                    $payload['source_application_id'] = $code->source_application_id;
+                }
+            }
+
             $application->unsetRelation('inspections');
-            $application->setAttribute('cadastral_code', $code ? [
-                'state_code'        => $code->state_code,
-                'municipality_code' => $code->municipality_code,
-                'parr'              => $code->parish_code,
-                'parish_code'       => $code->parish_code,
-                'amb'               => $code->amb,
-                'sector_code'       => $code->sector_code,
-                'manz'              => $code->manz,
-                'par'               => $code->par,
-                'sbp'               => $code->sbp,
-                'niv'               => $code->niv,
-                'und'               => $code->und,
-            ] : null);
+            $application->setAttribute('cadastral_code', $payload);
         });
     }
 

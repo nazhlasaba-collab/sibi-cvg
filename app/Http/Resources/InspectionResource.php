@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\CadastralCodeObservation;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -33,24 +34,10 @@ class InspectionResource extends JsonResource
             ),
 
             // Pestaña Información Básica
-            'cadastral_code' => $this->whenLoaded('cadastralCode', fn () => $this->cadastralCode ? [
-                'id'                => $this->cadastralCode->id,
-                'state_code'        => $this->cadastralCode->state_code,
-                'municipality_code' => $this->cadastralCode->municipality_code,
-                'parish_code'       => $this->cadastralCode->parish_code,
-                'sector_code'       => $this->cadastralCode->sector_code,
-                'ctu_code'          => $this->cadastralCode->ctu_code,
-                'neighborhood_code' => $this->cadastralCode->neighborhood_code,
-                'amb'               => $this->cadastralCode->amb,
-                'manz'              => $this->cadastralCode->manz,
-                'par'               => $this->cadastralCode->par,
-                'sbp'               => $this->cadastralCode->sbp,
-                'niv'               => $this->cadastralCode->niv,
-                'und'               => $this->cadastralCode->und,
-                'full_code'         => $this->cadastralCode->fullCode(),
-                'sector_id'         => $this->cadastralCode->sector_id,
-                'neighborhood_id'   => $this->cadastralCode->neighborhood_id,
-            ] : null),
+            'cadastral_code' => $this->when(
+                $this->relationLoaded('cadastralCode') || $this->relationLoaded('observedCadastralCode'),
+                fn () => $this->cadastralCodePayload()
+            ),
 
             // Pestaña Linderos
             'boundary' => $this->whenLoaded('boundary', fn () => $this->boundary ? [
@@ -152,6 +139,40 @@ class InspectionResource extends JsonResource
                 'occupant_id_number' => $this->operationalData->occupant_id_number,
             ] : null),
         ];
+    }
+
+    protected function cadastralCodePayload(): ?array
+    {
+        $code = $this->cadastralCode ?? $this->observedCadastralCode;
+        if (! $code) {
+            return null;
+        }
+
+        $payload = [
+            'id'                => $code->id,
+            'state_code'        => $code->state_code,
+            'municipality_code' => $code->municipality_code,
+            'parish_code'       => $code->parish_code,
+            'sector_code'       => $code->sector_code,
+            'ctu_code'          => $code->ctu_code,
+            'neighborhood_code' => $code->neighborhood_code,
+            'amb'               => $code->amb,
+            'manz'              => $code->manz,
+            'par'               => $code->par,
+            'sbp'               => $code->sbp,
+            'niv'               => $code->niv,
+            'und'               => $code->und,
+            'full_code'         => $code->fullCode(),
+            'sector_id'         => $code->sector_id,
+            'neighborhood_id'   => $code->neighborhood_id,
+        ];
+
+        if ($code instanceof CadastralCodeObservation) {
+            $payload['observed'] = true;
+            $payload['source_application_id'] = $code->source_application_id;
+        }
+
+        return $payload;
     }
 
     protected function personSummary($person): array

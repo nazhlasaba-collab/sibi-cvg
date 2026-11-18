@@ -24,7 +24,6 @@ class UpdateInspectionBasicInfoRequest extends FormRequest
             'cadastral_code.und'                => 'nullable|string|max:3',
             'cadastral_code.sector_id'          => 'required|integer|exists:ambiente.sectors,id',
             'cadastral_code.neighborhood_id'    => 'nullable|integer|exists:sibi.neighborhoods,id',
-            'decision'                          => 'nullable|in:delete,observe',
         ];
     }
 }

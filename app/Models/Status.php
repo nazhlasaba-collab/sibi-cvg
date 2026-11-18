@@ -33,6 +33,7 @@ class Status extends Model
     public const ACL_IN_REGISTRY    = 11;  // "Doc. Aclaratorio en registro"
     public const ACL_PROTOCOLIZED   = 12;  // "Doc. Aclaratorio Protocolizado"
     public const INACTIVE           = 13;  // "Solicitud Inactiva"
+    public const OBSERVATION        = 14;  // "Solicitud en observación"
 
     /* ============================================================
      |  HELPERS

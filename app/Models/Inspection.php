@@ -47,6 +47,11 @@ class Inspection extends Model
         return $this->hasOne(CadastralCode::class, 'inspection_id', 'id');
     }
 
+    public function observedCadastralCode()
+    {
+        return $this->hasOne(CadastralCodeObservation::class, 'inspection_id', 'id');
+    }
+
     public function boundary()
     {
         return $this->hasOne(Boundary::class, 'inspection_id', 'id');

@@ -26,6 +26,7 @@ class ApplicationStatusSeeder extends Seeder
             11 => 'Doc. Aclaratorio en registro',
             12 => 'Doc. Aclaratorio Protocolizado',
             13 => 'Solicitud Inactiva',
+            14 => 'Solicitud en observación',
         ];
 
         

@@ -9,7 +9,6 @@ use App\Http\Controllers\AdjudicatorController;
 use App\Http\Controllers\ExpedientController;
 use App\Http\Controllers\DocumentationController;
 use App\Http\Controllers\InspectionController;
-use App\Http\Controllers\GeoController;
 use App\Http\Controllers\CtuController;
 use App\Http\Controllers\RequirementController;
 use App\Http\Controllers\AuthorityController;
@@ -60,7 +59,14 @@ Route::middleware(['auth:sanctum', 'system'])->group(function () {
         Route::get('/legal_tradition/{id}', [LegalTraditionController::class, 'show']);
         Route::put('/legal_tradition/{id}', [LegalTraditionController::class, 'update']);
 
-        Route::post('/cadastral-codes', [CadastralCodeController::class, 'store']);
+        Route::post('/cadastral/states', [CadastralCodeController::class, 'storeState']);
+        Route::put('/cadastral/states/{id}', [CadastralCodeController::class, 'updateState']);
+        Route::post('/cadastral/municipalities', [CadastralCodeController::class, 'storeMunicipality']);
+        Route::put('/cadastral/municipalities/{id}', [CadastralCodeController::class, 'updateMunicipality']);
+        Route::post('/cadastral/parishes', [CadastralCodeController::class, 'storeParish']);
+        Route::put('/cadastral/parishes/{id}', [CadastralCodeController::class, 'updateParish']);
+        Route::post('/cadastral/sectors', [CadastralCodeController::class, 'storeSector']);
+        Route::put('/cadastral/sectors/{id}', [CadastralCodeController::class, 'updateSector']);
 
         Route::get('/document-formats', [DocumentFormatController::class, 'index']);
         Route::post('/document-formats', [DocumentFormatController::class, 'store']);
@@ -75,12 +81,12 @@ Route::middleware(['auth:sanctum', 'system'])->group(function () {
 
     // ---- GEOGRAPHY ----
     Route::prefix('geo')->group(function () {
-        Route::get('/states', [GeoController::class, 'states']);
-        Route::get('/municipalities/{state}', [GeoController::class, 'municipalities']);
-        Route::get('/parishes/{municipality}', [GeoController::class, 'parishes']);
-        Route::get('/sectors/{parish}', [GeoController::class, 'sectors']);
-        Route::get('/sectors/{sector}/ctus', [GeoController::class, 'ctusBySector']);
-        Route::get('/neighborhoods', [GeoController::class, 'neighborhoods']);
+        Route::get('/states', [CadastralCodeController::class, 'states']);
+        Route::get('/municipalities/{state}', [CadastralCodeController::class, 'municipalities']);
+        Route::get('/parishes/{municipality}', [CadastralCodeController::class, 'parishes']);
+        Route::get('/sectors/{parish}', [CadastralCodeController::class, 'sectors']);
+        Route::get('/sectors/{sector}/ctus', [CadastralCodeController::class, 'ctusBySector']);
+        Route::get('/neighborhoods', [CadastralCodeController::class, 'neighborhoods']);
     });
 
     // ---- APPLICATION----
@@ -151,6 +157,7 @@ Route::middleware(['auth:sanctum', 'system'])->group(function () {
     Route::middleware('module:inspection.edit')->group(function () {
         Route::post('/application/{id}/inspections', [InspectionController::class, 'storeForApplication']);
         Route::post('/inspections/{id}/basic-info', [InspectionController::class, 'updateBasicInfo']);
+        Route::post('/inspections/{id}/observation', [InspectionController::class, 'observation']);
         Route::post('/inspections/{id}/boundaries', [InspectionController::class, 'updateBoundaries']);
         Route::post('/inspections/{id}/improvements', [InspectionController::class, 'updateImprovements']);
         Route::post('/inspections/{id}/benefactions', [InspectionController::class, 'updateBenefactions']);
@@ -172,6 +179,7 @@ Route::middleware(['auth:sanctum', 'system'])->group(function () {
     
     Route::middleware('module:document.edit')->group(function () {
         Route::post('/application/{id}/documentation', [DocumentationController::class, 'store']);
+        Route::put('/application/{id}/documentation', [DocumentationController::class, 'update']);
         Route::post('/application/{id}/documentation/visa', [DocumentationController::class, 'visa']);
         Route::post('/application/{id}/documentation/send-to-registry', [DocumentationController::class, 'sendToRegistry']);
         Route::post('/application/{id}/documentation/protocolize', [DocumentationController::class, 'protocolize']);
