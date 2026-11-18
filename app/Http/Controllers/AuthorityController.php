@@ -63,7 +63,6 @@ class AuthorityController extends ApiController
 
         $data = $validator->validated();
         $data['active'] = $data['active'] ?? 'S';
-        $data['id_number'] = $this->composedIdentity($data['cedula_prefix'] ?? null, $data['cedula'] ?? null);
 
         $authority = Authority::create($data);
 
@@ -87,13 +86,6 @@ class AuthorityController extends ApiController
         $data = $validator->validated();
         if ($data === []) {
             return $this->returnOne('No hay datos para actualizar.', 422, null);
-        }
-
-        if (array_key_exists('cedula', $data) || array_key_exists('cedula_prefix', $data)) {
-            $data['id_number'] = $this->composedIdentity(
-                $data['cedula_prefix'] ?? $authority->cedula_prefix,
-                $data['cedula'] ?? $authority->cedula
-            );
         }
 
         $authority->update($data);
@@ -218,14 +210,6 @@ class AuthorityController extends ApiController
         $number = preg_replace('/\D/', '', $value) ?? '';
 
         return [$prefix, $number];
-    }
-
-    protected function composedIdentity(?string $prefix, ?string $number): string
-    {
-        $prefix = strtoupper(trim((string) $prefix));
-        $number = trim((string) $number);
-
-        return $prefix !== '' ? $prefix . '-' . $number : $number;
     }
 
     protected function activeFlag(mixed $value): ?string

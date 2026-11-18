@@ -4,13 +4,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-class RegistrySector extends Model
+class LegalTraditionSector extends Model
 {
     protected $connection = 'sibi';
-    protected $table = 'registry_sectors';
+    protected $table = 'legal_tradition_sectors';
     public $incrementing = false;
     public $timestamps = false;
     protected $primaryKey = null;
 
-    protected $fillable = ['sector_id', 'registry_id', 'status'];
+    protected $fillable = ['sector_id', 'legal_tradition_id', 'status'];
 }

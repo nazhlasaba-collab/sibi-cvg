@@ -57,7 +57,7 @@ class DocumentationController extends ApiController
         $draft = new Documentation([
             'application_id' => $application->id,
             'format_id'      => $format->format_id,
-            'document'       => $this->documents->fill($application, $inspection, $format->paragraph),
+            'document'       => $this->documents->fill($application, $inspection, $format->paragraph, $format),
         ]);
 
         return $this->returnOne(
@@ -139,7 +139,7 @@ class DocumentationController extends ApiController
 
         $format = $this->documents->activeFormat($application);
         $existing = Documentation::where('application_id', $application->id)->first();
-        $formatId = $existing?->format_id ?: $format?->format_id;
+        $formatId = $format?->format_id ?: $existing?->format_id;
 
         if (! $formatId) {
             return $this->returnOne('No hay un formato de adjudicación activo para esta solicitud.', 422, null);
@@ -463,12 +463,11 @@ class DocumentationController extends ApiController
     protected function signatureBlock(Application $application, Documentation $documentation): array
     {
         $application->loadMissing(['applicant', 'adjudicators.applicant']);
-
-        $president = Authority::query()
-            ->where('authority_type', 'PRESIDENTE')
-            ->where('active', 'S')
-            ->orderByDesc('id')
-            ->first();
+        $format = $documentation->format_id
+            ? $documentation->format()->first()
+            : null;
+        $president = $this->documents->signingAuthority($format);
+        $plural = strtoupper((string) ($format->form ?? '')) === 'P';
 
         $adjudicators = $application->adjudicators
             ->sortByDesc(fn ($row) => (int) $row->is_principal)
@@ -479,7 +478,20 @@ class DocumentationController extends ApiController
         if ($adjudicators->isEmpty()) {
             $signer = $this->signer($application->applicant);
             $adjudicators = $signer ? collect([$signer]) : collect();
+            $plural = false;
+        } else {
+            $applicant = $this->signer($application->applicant);
+            $alreadyListed = $application->adjudicators
+                ->contains(fn ($row) => (int) $row->applicant_id === (int) $application->applicant?->id);
+            if ($applicant && ! $alreadyListed) {
+                $adjudicators->prepend($applicant);
+            }
         }
+
+        $femaleApplicant = strtoupper((string) $application->applicant?->gender) === 'F';
+        $adjudicatorsTitle = $plural
+            ? 'POR "LOS ADJUDICATARIOS"'
+            : ($femaleApplicant ? 'POR "LA ADJUDICATARIA"' : 'POR "EL ADJUDICATARIO"');
 
         $user = $documentation->created_by_user_id
             ? User::find($documentation->created_by_user_id)
@@ -489,7 +501,8 @@ class DocumentationController extends ApiController
         return [
             'president_name' => $president ? mb_strtoupper(trim($president->name . ' ' . $president->last_name), 'UTF-8') : '',
             'president_title' => $president && $president->isFemale() ? 'Presidenta' : 'Presidente',
-            'president_resolution' => trim((string) ($president?->resolution ?? '')),
+            'president_resolution' => trim((string) ($president?->signature_resolution ?: $president?->resolution ?: '')),
+            'adjudicators_title' => $adjudicatorsTitle,
             'adjudicators' => $adjudicators->all(),
             'expedient' => $application->id,
             'generated_by' => $generatedBy,

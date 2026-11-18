@@ -4,10 +4,10 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-class Registry extends Model
+class LegalTradition extends Model
 {
     protected $connection = 'sibi';
-    protected $table = 'registries';
+    protected $table = 'legal_tradition';
     public $timestamps = false;
 
     protected $fillable = [
@@ -34,8 +34,8 @@ class Registry extends Model
     {
         return $this->belongsToMany(
             SectorUd::class,
-            'registry_sectors',
-            'registry_id',
+            'legal_tradition_sectors',
+            'legal_tradition_id',
             'sector_id'
         );
     }

@@ -58,11 +58,11 @@
                 <div class="sign-role">{{ $signature['president_title'] }}</div>
             @endif
             @if ($signature['president_resolution'] !== '')
-                <div class="sign-resolution">{{ $signature['president_resolution'] }}</div>
+                <div class="sign-resolution">{!! nl2br(e($signature['president_resolution'])) !!}</div>
             @endif
         </td>
         <td>
-            <div class="sign-title">POR "LOS ADJUDICATARIOS"</div>
+            <div class="sign-title">{{ $signature['adjudicators_title'] }}</div>
             @foreach ($signature['adjudicators'] as $person)
                 <div class="sign-name">{{ $person['name'] }}</div>
                 @if ($person['cedula'] !== '')

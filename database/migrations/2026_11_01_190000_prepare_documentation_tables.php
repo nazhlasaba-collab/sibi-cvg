@@ -74,7 +74,6 @@ return new class extends Migration
             $schema->create('authorities', function (Blueprint $table) {
                 $table->id();
                 $table->string('name', 150);
-                $table->string('id_number', 30);
                 $table->char('gender', 1);
                 $table->string('authority_type', 20);
                 $table->text('resolution')->nullable();

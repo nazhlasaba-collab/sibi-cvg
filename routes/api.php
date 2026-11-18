@@ -13,7 +13,7 @@ use App\Http\Controllers\GeoController;
 use App\Http\Controllers\CtuController;
 use App\Http\Controllers\RequirementController;
 use App\Http\Controllers\AuthorityController;
-use App\Http\Controllers\RegistryController;
+use App\Http\Controllers\LegalTraditionController;
 use App\Http\Controllers\CadastralCodeController;
 use App\Http\Controllers\DocumentFormatController;
 use App\Http\Controllers\StatusController;
@@ -53,12 +53,12 @@ Route::middleware(['auth:sanctum', 'system'])->group(function () {
         Route::get('/authorities/{id}', [AuthorityController::class, 'show']);
         Route::put('/authorities/{id}', [AuthorityController::class, 'update']);
 
-        Route::get('/registries', [RegistryController::class, 'index']);
-        Route::post('/registries', [RegistryController::class, 'store']);
-        Route::get('/registries/{id}/sectors', [RegistryController::class, 'sectors']);
-        Route::post('/registries/{id}/sectors', [RegistryController::class, 'storeSector']);
-        Route::get('/registries/{id}', [RegistryController::class, 'show']);
-        Route::put('/registries/{id}', [RegistryController::class, 'update']);
+        Route::get('/legal_tradition', [LegalTraditionController::class, 'index']);
+        Route::post('/legal_tradition', [LegalTraditionController::class, 'store']);
+        Route::get('/legal_tradition/{id}/sectors', [LegalTraditionController::class, 'sectors']);
+        Route::post('/legal_tradition/{id}/sectors', [LegalTraditionController::class, 'storeSector']);
+        Route::get('/legal_tradition/{id}', [LegalTraditionController::class, 'show']);
+        Route::put('/legal_tradition/{id}', [LegalTraditionController::class, 'update']);
 
         Route::post('/cadastral-codes', [CadastralCodeController::class, 'store']);
 

@@ -12,11 +12,11 @@ return new class extends Migration
     {
         $schema = Schema::connection('sibi');
 
-        if (! $schema->hasTable('registry_sectors') || $schema->hasColumn('registry_sectors', 'status')) {
+        if (! $schema->hasTable('legal_tradition_sectors') || $schema->hasColumn('legal_tradition_sectors', 'status')) {
             return;
         }
 
-        $schema->table('registry_sectors', function (Blueprint $table) {
+        $schema->table('legal_tradition_sectors', function (Blueprint $table) {
             $table->string('status', 20)->default('active');
         });
     }
@@ -25,11 +25,11 @@ return new class extends Migration
     {
         $schema = Schema::connection('sibi');
 
-        if (! $schema->hasTable('registry_sectors') || ! $schema->hasColumn('registry_sectors', 'status')) {
+        if (! $schema->hasTable('legal_tradition_sectors') || ! $schema->hasColumn('legal_tradition_sectors', 'status')) {
             return;
         }
 
-        $schema->table('registry_sectors', function (Blueprint $table) {
+        $schema->table('legal_tradition_sectors', function (Blueprint $table) {
             $table->dropColumn('status');
         });
     }

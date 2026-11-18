@@ -26,9 +26,11 @@ return new class extends Migration
                 }
             });
 
-            DB::connection('sibi')->statement(
-                'ALTER TABLE authorities ALTER COLUMN id_number TYPE varchar(120)'
-            );
+            if (Schema::connection('sibi')->hasColumn('authorities', 'id_number')) {
+                DB::connection('sibi')->statement(
+                    'ALTER TABLE authorities ALTER COLUMN id_number TYPE varchar(120)'
+                );
+            }
             DB::connection('sibi')->statement(
                 'ALTER TABLE authorities ALTER COLUMN authority_type TYPE varchar(120)'
             );
@@ -48,8 +50,8 @@ return new class extends Migration
             });
         }
 
-        if (! $schema->hasTable('registries')) {
-            $schema->create('registries', function (Blueprint $table) {
+        if (! $schema->hasTable('legal_tradition')) {
+            $schema->create('legal_tradition', function (Blueprint $table) {
                 $table->id();
                 $table->string('office', 100)->nullable();
                 $table->date('registry_date')->nullable();
@@ -67,15 +69,15 @@ return new class extends Migration
             });
         }
 
-        if (! $schema->hasTable('registry_sectors')) {
-            $schema->create('registry_sectors', function (Blueprint $table) {
+        if (! $schema->hasTable('legal_tradition_sectors')) {
+            $schema->create('legal_tradition_sectors', function (Blueprint $table) {
                 $table->unsignedBigInteger('sector_id');
-                $table->unsignedBigInteger('registry_id');
+                $table->unsignedBigInteger('legal_tradition_id');
 
-                $table->primary(['sector_id', 'registry_id']);
+                $table->primary(['sector_id', 'legal_tradition_id']);
 
-                $table->foreign('registry_id')
-                    ->references('id')->on('registries');
+                $table->foreign('legal_tradition_id')
+                    ->references('id')->on('legal_tradition');
             });
         }
     }
@@ -84,8 +86,8 @@ return new class extends Migration
     {
         $schema = Schema::connection('sibi');
 
-        $schema->dropIfExists('registry_sectors');
-        $schema->dropIfExists('registries');
+        $schema->dropIfExists('legal_tradition_sectors');
+        $schema->dropIfExists('legal_tradition');
         $schema->dropIfExists('format_authorities');
 
         if ($schema->hasTable('authorities')) {

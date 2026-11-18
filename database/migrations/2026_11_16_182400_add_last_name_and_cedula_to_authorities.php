@@ -22,12 +22,16 @@ return new class extends Migration
                 $table->string('last_name', 150)->nullable()->after('name');
             }
             if (! Schema::connection('sibi')->hasColumn('authorities', 'cedula_prefix')) {
-                $table->char('cedula_prefix', 1)->nullable()->after('id_number');
+                $table->char('cedula_prefix', 1)->nullable()->after('name');
             }
             if (! Schema::connection('sibi')->hasColumn('authorities', 'cedula')) {
                 $table->string('cedula', 20)->nullable()->after('cedula_prefix');
             }
         });
+
+        if (! $schema->hasColumn('authorities', 'id_number')) {
+            return;
+        }
 
         $rows = DB::connection('sibi')->table('authorities')
             ->where(function ($query) {

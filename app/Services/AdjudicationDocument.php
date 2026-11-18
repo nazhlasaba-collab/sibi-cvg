@@ -8,25 +8,39 @@ use App\Models\ApplicationType;
 use App\Models\Authority;
 use App\Models\DocumentFormat;
 use App\Models\Inspection;
+use App\Models\LegalTradition;
+use App\Models\SectorUd;
 use App\Support\SpanishNumber;
+use Illuminate\Support\Facades\DB;
 
 class AdjudicationDocument
 {
     public function activeFormat(Application $application): ?DocumentFormat
     {
         $type = (int) $application->application_type_id === ApplicationType::RURAL ? 'R' : 'U';
+        $form = $application->adjudicators()->exists() ? 'P' : 'S';
 
-        return DocumentFormat::query()
-            ->where('status', 'A')
-            ->where('format_type', $type)
-            ->where('form', 'S')
-            ->orderByDesc('format_id')
+        return $this->findActive($type, $form)
+            ?? ($form === 'P' ? $this->findActive($type, 'S') : null);
+    }
+
+    public function signingAuthority(?DocumentFormat $format): ?Authority
+    {
+        $linked = $format?->authorities()->orderBy('authorities.id')->first();
+        if ($linked) {
+            return $linked;
+        }
+
+        return Authority::query()
+            ->where('authority_type', 'PRESIDENTE')
+            ->where('active', 'S')
+            ->orderByDesc('id')
             ->first();
     }
 
-    public function fill(Application $application, Inspection $inspection, string $template): string
+    public function fill(Application $application, Inspection $inspection, string $template, ?DocumentFormat $format = null): string
     {
-        $values = $this->values($application, $inspection);
+        $values = $this->values($application, $inspection, $format);
 
         return preg_replace_callback(
             '/<\$([A-Za-z0-9_]+)>|\$([A-Za-z0-9_]+)\$/',
@@ -42,7 +56,17 @@ class AdjudicationDocument
         ) ?? $template;
     }
 
-    protected function values(Application $application, Inspection $inspection): array
+    protected function findActive(string $type, string $form): ?DocumentFormat
+    {
+        return DocumentFormat::query()
+            ->where('status', 'A')
+            ->where('format_type', $type)
+            ->where('form', $form)
+            ->orderByDesc('format_id')
+            ->first();
+    }
+
+    protected function values(Application $application, Inspection $inspection, ?DocumentFormat $format = null): array
     {
         $application->loadMissing(['applicant', 'ctu', 'sectorUd']);
         $inspection->loadMissing(['cadastralCode.plots', 'cadastralCode.neighborhood', 'boundary', 'landData']);
@@ -55,7 +79,7 @@ class AdjudicationDocument
         ];
 
         $this->putApplicant($values, $application->applicant);
-        $this->putPresident($values);
+        $this->putPresident($values, $format);
         $this->putLocation($values, $application, $inspection);
         $this->putLand($values, $inspection);
 
@@ -83,13 +107,9 @@ class AdjudicationDocument
         $values['edocivil_solicitante'] = $applicant->marital_status;
     }
 
-    protected function putPresident(array &$values): void
+    protected function putPresident(array &$values, ?DocumentFormat $format = null): void
     {
-        $president = Authority::query()
-            ->where('authority_type', 'PRESIDENTE')
-            ->where('active', 'S')
-            ->orderByDesc('id')
-            ->first();
+        $president = $this->signingAuthority($format);
 
         if (! $president) {
             return;
@@ -99,7 +119,7 @@ class AdjudicationDocument
         $values['ciudadano_p'] = $female ? 'la ciudadana' : 'el ciudadano';
         $values['nomb_presidente'] = mb_strtoupper(trim($president->name . ' ' . $president->last_name), 'UTF-8');
         $values['venezolano_p'] = $female ? 'venezolana' : 'venezolano';
-        $values['ci_presidente'] = $this->identity($president->cedula_prefix, $president->cedula) ?: $president->id_number;
+        $values['ci_presidente'] = $this->identity($president->cedula_prefix, $president->cedula);
         $values['rif_presidente'] = $president->rif;
         $values['resolucion_p'] = $president->resolution;
     }
@@ -116,6 +136,7 @@ class AdjudicationDocument
         if ($sector?->name) {
             $values['und_desarrollo'] = $sector->name;
         }
+        $this->putRegistry($values, $sector);
 
         $code = $inspection->cadastralCode;
         if (! $code) {
@@ -151,6 +172,45 @@ class AdjudicationDocument
             $values['lindero_ne'] = $boundary->east;
             $values['lindero_se'] = $boundary->west;
         }
+    }
+
+    protected function putRegistry(array &$values, ?SectorUd $sector): void
+    {
+        if (! $sector) {
+            return;
+        }
+
+        $registryId = DB::connection('sibi')->table('legal_tradition_sectors')
+            ->where('sector_id', $sector->id)
+            ->where('status', 'active')
+            ->orderByDesc('legal_tradition_id')
+            ->value('legal_tradition_id');
+
+        $registry = $registryId ? LegalTradition::find($registryId) : null;
+        if (! $registry) {
+            return;
+        }
+
+        $values['oficina_doc'] = $registry->office;
+        $values['nro_registro'] = $registry->registry_number;
+        $values['folios'] = $registry->folios;
+        $values['protocolo'] = $registry->protocol;
+        $values['tomo'] = $registry->volume;
+        $values['trimestre'] = $registry->quarter;
+
+        $date = $registry->registry_date;
+        if ($date) {
+            $months = [
+                1 => 'enero', 2 => 'febrero', 3 => 'marzo', 4 => 'abril',
+                5 => 'mayo', 6 => 'junio', 7 => 'julio', 8 => 'agosto',
+                9 => 'septiembre', 10 => 'octubre', 11 => 'noviembre', 12 => 'diciembre',
+            ];
+            $values['fecha_dia'] = $date->format('j');
+            $values['fecha_mes'] = $months[(int) $date->format('n')] ?? null;
+            $values['fecha_ano'] = $date->format('Y');
+        }
+
+        $values['anio'] = $registry->year ?: ($values['fecha_ano'] ?? null);
     }
 
     protected function putLand(array &$values, Inspection $inspection): void

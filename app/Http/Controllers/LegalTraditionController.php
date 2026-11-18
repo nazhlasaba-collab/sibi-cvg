@@ -2,24 +2,24 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Registry;
+use App\Models\LegalTradition;
 use App\Models\SectorUd;
 use Illuminate\Http\Request as HttpRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
-class RegistryController extends ApiController
+class LegalTraditionController extends ApiController
 {
     public function index()
     {
-        $data = Registry::query()->orderBy('office')->get()->map(fn (Registry $registry) => $this->payload($registry));
+        $data = LegalTradition::query()->orderBy('office')->get()->map(fn (LegalTradition $registry) => $this->payload($registry));
 
         return $this->returnOne('Oficinas de tradición legal obtenidas.', 200, $data);
     }
 
     public function show(int $id)
     {
-        $registry = Registry::find($id);
+        $registry = LegalTradition::find($id);
         if (! $registry) {
             return $this->returnOne('Oficina de tradición legal no encontrada.', 404, null);
         }
@@ -34,14 +34,14 @@ class RegistryController extends ApiController
             return $this->returnOne('Errores de validación.', 422, $validator->errors());
         }
 
-        $registry = Registry::create($validator->validated());
+        $registry = LegalTradition::create($validator->validated());
 
         return $this->returnOne('Oficina de tradición legal registrada.', 201, $this->payload($registry));
     }
 
     public function update(HttpRequest $http, int $id)
     {
-        $registry = Registry::find($id);
+        $registry = LegalTradition::find($id);
         if (! $registry) {
             return $this->returnOne('Oficina de tradición legal no encontrada.', 404, null);
         }
@@ -62,12 +62,12 @@ class RegistryController extends ApiController
     }
 
     /**
-     * GET /api/v1/registries/{id}/sectors
+     * GET /api/v1/legal_tradition/{id}/sectors
      * UD actuales de la oficina.
      */
     public function sectors(int $id)
     {
-        $registry = Registry::find($id);
+        $registry = LegalTradition::find($id);
         if (! $registry) {
             return $this->returnOne('Oficina de tradición legal no encontrada.', 404, null);
         }
@@ -77,7 +77,7 @@ class RegistryController extends ApiController
 
     public function storeSector(HttpRequest $http, int $id)
     {
-        $registry = Registry::find($id);
+        $registry = LegalTradition::find($id);
         if (! $registry) {
             return $this->returnOne('Oficina de tradición legal no encontrada.', 404, null);
         }
@@ -99,8 +99,8 @@ class RegistryController extends ApiController
             return $this->returnOne('El sector no pertenece a la parroquia, municipio y estado indicados.', 422, null);
         }
 
-        $existing = DB::connection('sibi')->table('registry_sectors')
-            ->where('registry_id', $registry->id)
+        $existing = DB::connection('sibi')->table('legal_tradition_sectors')
+            ->where('legal_tradition_id', $registry->id)
             ->where('sector_id', $sector->id)
             ->first();
 
@@ -109,13 +109,13 @@ class RegistryController extends ApiController
         }
 
         if ($existing) {
-            DB::connection('sibi')->table('registry_sectors')
-                ->where('registry_id', $registry->id)
+            DB::connection('sibi')->table('legal_tradition_sectors')
+                ->where('legal_tradition_id', $registry->id)
                 ->where('sector_id', $sector->id)
                 ->update(['status' => self::ACTIVE]);
         } else {
-            DB::connection('sibi')->table('registry_sectors')->insert([
-                'registry_id' => $registry->id,
+            DB::connection('sibi')->table('legal_tradition_sectors')->insert([
+                'legal_tradition_id' => $registry->id,
                 'sector_id'   => $sector->id,
                 'status'      => self::ACTIVE,
             ]);
@@ -145,7 +145,7 @@ class RegistryController extends ApiController
         ];
     }
 
-    protected function payload(Registry $registry): array
+    protected function payload(LegalTradition $registry): array
     {
         return [
             'id'              => $registry->id,
@@ -165,10 +165,10 @@ class RegistryController extends ApiController
         ];
     }
 
-    protected function currentSectors(Registry $registry): array
+    protected function currentSectors(LegalTradition $registry): array
     {
-        $links = DB::connection('sibi')->table('registry_sectors')
-            ->where('registry_id', $registry->id)
+        $links = DB::connection('sibi')->table('legal_tradition_sectors')
+            ->where('legal_tradition_id', $registry->id)
             ->where('status', self::ACTIVE)
             ->orderBy('sector_id')
             ->get();
