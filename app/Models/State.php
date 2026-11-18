@@ -17,7 +17,7 @@ class State extends Model
     protected $fillable = [
         "id",
         "name",
-        "cod_state",
+        "code",
         "status",
         "name_user_created",
         "name_user_updated"

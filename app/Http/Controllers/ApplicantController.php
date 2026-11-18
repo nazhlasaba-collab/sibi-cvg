@@ -20,7 +20,7 @@ class ApplicantController extends ApiController
     {
         $query = Applicant::query();
 
-        $query = $this->withSearch($query, ['first_name', 'last_name', 'applicant_id', 'cedula', 'rif']);
+        $query = $this->withSearch($query, ['first_name', 'last_name', 'id', 'cedula', 'rif']);
         $query = $this->withSort($query, 'last_name', self::ASC);
 
         $data = $query->paginate($httpRequest->per_page ?? 15);
@@ -183,7 +183,7 @@ class ApplicantController extends ApiController
                 $applicant->update($data);
             }
 
-            $observation = 'Solicitante registrado: ' . $applicant->person_id;
+            $observation = 'Solicitante registrado: ' . $applicant->id;
             $alreadyAdvanced = ApplicationStatus::where('application_id', $application->id)
                 ->where('status_id', '>', 1)
                 ->exists();
@@ -262,7 +262,7 @@ class ApplicantController extends ApiController
             $taken = Applicant::query()
                 ->where('cedula_prefix', $prefix)
                 ->where('cedula', $number)
-                ->where('applicant_id', '!=', $applicant->getKey())
+                ->where('id', '!=', $applicant->getKey())
                 ->exists();
 
             if ($taken) {
@@ -325,8 +325,6 @@ class ApplicantController extends ApiController
             if (isset($data['cedula_prefix'])) {
                 $data['cedula_prefix'] = strtoupper($data['cedula_prefix']);
             }
-
-            $data['person_id'] = $application->person->person_id;
 
             $legal = LegalEntity::updateOrCreate(
                 ['applicant_id' => $application->person->getKey()],

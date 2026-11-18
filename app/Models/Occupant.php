@@ -13,11 +13,15 @@ class Occupant extends Model
     protected $keyType = 'int';
     public $timestamps = false;
 
+    protected $hidden = [
+        'applicant_id',
+    ];
+
     protected $fillable = ['applicant_id', 'benefaction_id', 'improvement_id'];
 
     public function applicant()
     {
-        return $this->belongsTo(Applicant::class, 'applicant_id', 'applicant_id');
+        return $this->belongsTo(Applicant::class, 'applicant_id', 'id');
     }
 
     /** @deprecated Alias para el front. */

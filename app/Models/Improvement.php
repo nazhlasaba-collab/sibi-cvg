@@ -20,6 +20,10 @@ class Improvement extends Model
         self::OTHER     => 'Otra',
     ];
 
+    protected $hidden = [
+        'applicant_id',
+    ];
+
     protected $connection = 'sibi';
     protected $table = 'improvements';
     protected $primaryKey = 'id';
@@ -49,7 +53,7 @@ class Improvement extends Model
 
     public function applicant()
     {
-        return $this->belongsTo(Applicant::class, 'applicant_id', 'applicant_id');
+        return $this->belongsTo(Applicant::class, 'applicant_id', 'id');
     }
 
     public function occupant()

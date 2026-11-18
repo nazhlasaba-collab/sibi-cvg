@@ -61,22 +61,6 @@ Route::middleware(['auth:sanctum', 'system'])->group(function () {
         Route::put('/registries/{id}', [RegistryController::class, 'update']);
 
         Route::post('/cadastral-codes', [CadastralCodeController::class, 'store']);
-        Route::get('/cadastral-codes/states', [CadastralCodeController::class, 'states']);
-        Route::post('/cadastral-codes/states', [CadastralCodeController::class, 'storeState']);
-        Route::get('/cadastral-codes/states/{id}', [CadastralCodeController::class, 'showState']);
-        Route::put('/cadastral-codes/states/{id}', [CadastralCodeController::class, 'updateState']);
-        Route::get('/cadastral-codes/municipalities', [CadastralCodeController::class, 'municipalities']);
-        Route::post('/cadastral-codes/municipalities', [CadastralCodeController::class, 'storeMunicipality']);
-        Route::get('/cadastral-codes/municipalities/{id}', [CadastralCodeController::class, 'showMunicipality']);
-        Route::put('/cadastral-codes/municipalities/{id}', [CadastralCodeController::class, 'updateMunicipality']);
-        Route::get('/cadastral-codes/parishes', [CadastralCodeController::class, 'parishes']);
-        Route::post('/cadastral-codes/parishes', [CadastralCodeController::class, 'storeParish']);
-        Route::get('/cadastral-codes/parishes/{id}', [CadastralCodeController::class, 'showParish']);
-        Route::put('/cadastral-codes/parishes/{id}', [CadastralCodeController::class, 'updateParish']);
-        Route::get('/cadastral-codes/sectors', [CadastralCodeController::class, 'sectors']);
-        Route::post('/cadastral-codes/sectors', [CadastralCodeController::class, 'storeSector']);
-        Route::get('/cadastral-codes/sectors/{id}', [CadastralCodeController::class, 'showSector']);
-        Route::put('/cadastral-codes/sectors/{id}', [CadastralCodeController::class, 'updateSector']);
 
         Route::get('/document-formats', [DocumentFormatController::class, 'index']);
         Route::post('/document-formats', [DocumentFormatController::class, 'store']);

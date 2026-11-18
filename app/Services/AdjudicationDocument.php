@@ -97,9 +97,9 @@ class AdjudicationDocument
 
         $female = $president->isFemale();
         $values['ciudadano_p'] = $female ? 'la ciudadana' : 'el ciudadano';
-        $values['nomb_presidente'] = mb_strtoupper($president->name, 'UTF-8');
+        $values['nomb_presidente'] = mb_strtoupper(trim($president->name . ' ' . $president->last_name), 'UTF-8');
         $values['venezolano_p'] = $female ? 'venezolana' : 'venezolano';
-        $values['ci_presidente'] = $president->id_number;
+        $values['ci_presidente'] = $this->identity($president->cedula_prefix, $president->cedula) ?: $president->id_number;
         $values['rif_presidente'] = $president->rif;
         $values['resolucion_p'] = $president->resolution;
     }

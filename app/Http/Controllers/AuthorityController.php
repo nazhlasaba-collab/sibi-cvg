@@ -63,6 +63,7 @@ class AuthorityController extends ApiController
 
         $data = $validator->validated();
         $data['active'] = $data['active'] ?? 'S';
+        $data['id_number'] = $this->composedIdentity($data['cedula_prefix'] ?? null, $data['cedula'] ?? null);
 
         $authority = Authority::create($data);
 
@@ -88,6 +89,13 @@ class AuthorityController extends ApiController
             return $this->returnOne('No hay datos para actualizar.', 422, null);
         }
 
+        if (array_key_exists('cedula', $data) || array_key_exists('cedula_prefix', $data)) {
+            $data['id_number'] = $this->composedIdentity(
+                $data['cedula_prefix'] ?? $authority->cedula_prefix,
+                $data['cedula'] ?? $authority->cedula
+            );
+        }
+
         $authority->update($data);
 
         return $this->returnOne('Autoridad actualizada correctamente.', 200, $this->payload($authority->fresh()));
@@ -98,10 +106,12 @@ class AuthorityController extends ApiController
         $required = $partial ? 'sometimes' : 'required';
 
         return [
-            'id_number'            => [$required, 'string', 'max:120'],
+            'cedula_prefix'        => [$required, 'string', 'max:1', 'in:V,E'],
+            'cedula'               => [$required, 'string', 'max:20'],
             'rif_prefix'           => ['nullable', 'string', 'max:1'],
             'rif'                  => ['nullable', 'string', 'max:20'],
             'name'                 => [$required, 'string', 'max:150'],
+            'last_name'            => ['nullable', 'string', 'max:150'],
             'gender'               => [$required, 'in:M,F'],
             'authority_type'       => [$required, 'in:PRESIDENTE,GERENTE'],
             'resolution'           => ['nullable', 'string'],
@@ -132,6 +142,27 @@ class AuthorityController extends ApiController
             if ($unit) {
                 $http->merge(['unit' => $unit]);
             }
+        }
+
+        if ($http->exists('apellido') && ! $http->exists('last_name')) {
+            $http->merge(['last_name' => $http->input('apellido')]);
+        }
+
+        if (! $http->filled('cedula') && $http->filled('id_number')) {
+            [$prefix, $number] = $this->splitIdentity($http->input('id_number'));
+            $http->merge([
+                'cedula_prefix' => $http->input('cedula_prefix') ?: $prefix,
+                'cedula' => $number,
+            ]);
+        }
+
+        if ($http->filled('cedula_prefix')) {
+            $http->merge(['cedula_prefix' => strtoupper(trim((string) $http->input('cedula_prefix')))]);
+        }
+
+        if ($http->filled('cedula')) {
+            $digits = preg_replace('/\D/', '', (string) $http->input('cedula')) ?? '';
+            $http->merge(['cedula' => $digits !== '' ? $digits : trim((string) $http->input('cedula'))]);
         }
 
         if ($http->exists('rif_prefix') && is_string($http->input('rif_prefix'))) {
@@ -174,6 +205,29 @@ class AuthorityController extends ApiController
         return null;
     }
 
+    protected function splitIdentity(?string $value): array
+    {
+        $value = trim((string) $value);
+        $prefix = null;
+
+        if (preg_match('/^([VEJPG])[\s\-\.]*(.*)$/iu', $value, $matches)) {
+            $prefix = strtoupper($matches[1]);
+            $value = $matches[2];
+        }
+
+        $number = preg_replace('/\D/', '', $value) ?? '';
+
+        return [$prefix, $number];
+    }
+
+    protected function composedIdentity(?string $prefix, ?string $number): string
+    {
+        $prefix = strtoupper(trim((string) $prefix));
+        $number = trim((string) $number);
+
+        return $prefix !== '' ? $prefix . '-' . $number : $number;
+    }
+
     protected function activeFlag(mixed $value): ?string
     {
         $value = mb_strtoupper(trim((string) $value));
@@ -191,10 +245,12 @@ class AuthorityController extends ApiController
 
         return [
             'id'                   => $authority->id,
-            'id_number'            => $authority->id_number,
+            'cedula_prefix'        => $authority->cedula_prefix,
+            'cedula'               => $authority->cedula,
             'rif_prefix'           => $authority->rif_prefix,
             'rif'                  => $authority->rif,
             'name'                 => $authority->name,
+            'last_name'            => $authority->last_name,
             'gender'               => $authority->gender,
             'gender_label'         => $authority->isFemale() ? 'Femenino' : 'Masculino',
             'authority_type'       => $authority->authority_type,

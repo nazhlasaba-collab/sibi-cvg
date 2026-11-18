@@ -90,9 +90,9 @@ class InspectionController extends ApiController
         $municipality = $parish?->municipality;
         $state = $municipality?->state;
 
-        $code['state_code'] = $this->catalogCode($state, 'cod_state');
-        $code['municipality_code'] = $this->catalogCode($municipality, 'cod_municipality');
-        $code['parish_code'] = $this->catalogCode($parish, 'cod_parish');
+        $code['state_code'] = $this->catalogCode($state);
+        $code['municipality_code'] = $this->catalogCode($municipality);
+        $code['parish_code'] = $this->catalogCode($parish);
         $code['sector_code'] = $this->catalogCode($sector);
 
         $neighborhood = ! empty($code['neighborhood_id'])
@@ -107,17 +107,13 @@ class InspectionController extends ApiController
         return $code;
     }
 
-    protected function catalogCode($model, ?string $fallback = null): ?string
+    protected function catalogCode($model): ?string
     {
         if (! $model) {
             return null;
         }
 
         $value = $model->code ?? null;
-        if (($value === null || trim((string) $value) === '') && $fallback) {
-            $value = $model->{$fallback} ?? null;
-        }
-
         $value = is_string($value) ? trim($value) : $value;
 
         return ($value === null || $value === '') ? null : (string) $value;
@@ -308,10 +304,12 @@ class InspectionController extends ApiController
             return $solicitante;
         }
 
+        $applicantId = $row['applicant']['id'] ?? null;
         $payload = array_filter($row['applicant'] ?? [], fn ($value) => $value !== null && $value !== '');
+        unset($payload['id']);
 
-        if (! empty($row['applicant_id'])) {
-            $occupant = Applicant::find($row['applicant_id']);
+        if (! empty($applicantId)) {
+            $occupant = Applicant::find($applicantId);
             if (! $occupant) {
                 throw new \InvalidArgumentException('El ocupante indicado no existe.');
             }
@@ -328,7 +326,7 @@ class InspectionController extends ApiController
 
         if ($prefix === '' || $number === '') {
             throw new \InvalidArgumentException(
-                'Indique la cédula del ocupante, o su applicant_id si ya está registrado.'
+                'Indique la cédula del ocupante, o su id si ya está registrado.'
             );
         }
 

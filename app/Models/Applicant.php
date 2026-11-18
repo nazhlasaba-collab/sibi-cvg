@@ -8,24 +8,20 @@ class Applicant extends Model
 {
     protected $connection = 'sibi';
     protected $table      = 'applicants';
-    protected $primaryKey = 'applicant_id';
+    protected $primaryKey = 'id';
     public    $incrementing = true;
     protected $keyType    = 'int';
     public    $timestamps = false;
 
     protected $hidden = [
-        'applicant_id',
         'applicant_type',
     ];
 
     protected $appends = [
-        'person_id',
         'person_type',
     ];
 
     protected $fillable = [
-        'applicant_id',
-        'person_id',
         'first_name',
         'last_name',
         'marital_status',
@@ -50,20 +46,6 @@ class Applicant extends Model
         'birth_date' => 'date:Y-m-d',
     ];
 
-    public function getPersonIdAttribute(): ?string
-    {
-        return isset($this->attributes['applicant_id'])
-            ? (string) $this->attributes['applicant_id']
-            : null;
-    }
-
-    public function setPersonIdAttribute(?string $value): void
-    {
-        if ($value !== null) {
-            $this->attributes['applicant_id'] = $value;
-        }
-    }
-
     public function getPersonTypeAttribute(): ?string
     {
         return $this->attributes['applicant_type'] ?? null;
@@ -83,18 +65,18 @@ class Applicant extends Model
 
     public function legalEntity()
     {
-        return $this->hasOne(LegalEntity::class, 'applicant_id', 'applicant_id');
+        return $this->hasOne(LegalEntity::class, 'applicant_id', 'id');
     }
 
     public function familyLinks()
     {
-        return $this->hasMany(Adjudicator::class, 'applicant_id', 'applicant_id')
+        return $this->hasMany(Adjudicator::class, 'applicant_id', 'id')
             ->where('is_principal', false);
     }
 
     public function adjudications()
     {
-        return $this->hasMany(Adjudicator::class, 'applicant_id', 'applicant_id');
+        return $this->hasMany(Adjudicator::class, 'applicant_id', 'id');
     }
 
     public function getFullNameAttribute(): string

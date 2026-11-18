@@ -71,7 +71,6 @@ class InspectionResource extends JsonResource
                     'description'          => $item->description,
                     'occupant_occupation'  => $item->occupant_occupation,
                     'occupation_label'     => $item->occupationLabel(),
-                    'applicant_id'         => $item->applicant_id,
                     'owner_address'        => $item->owner_address,
                     'registry_number' => $item->registry_number,
                     'registry_date'   => optional($item->registry_date)->format('Y-m-d'),
@@ -80,7 +79,6 @@ class InspectionResource extends JsonResource
                     'occupant' => $item->relationLoaded('occupant') && $item->occupant
                         ? [
                             'id'           => $item->occupant->id,
-                            'applicant_id' => $item->occupant->applicant_id,
                             'applicant'    => $item->occupant->relationLoaded('applicant') && $item->occupant->applicant
                                 ? $this->personSummary($item->occupant->applicant)
                                 : null,
@@ -107,7 +105,6 @@ class InspectionResource extends JsonResource
                     'occupants' => $b->relationLoaded('occupants')
                         ? $b->occupants->map(fn ($o) => [
                             'id'           => $o->id,
-                            'applicant_id' => $o->applicant_id,
                             'is_applicant' => $this->application_id !== null
                                 && $o->relationLoaded('person')
                                 && $o->person?->application_id === $this->application_id,
@@ -160,7 +157,7 @@ class InspectionResource extends JsonResource
     protected function personSummary($person): array
     {
         return [
-            'person_id'     => $person->person_id,
+            'id'            => $person->id,
             'cedula_prefix' => $person->cedula_prefix,
             'cedula'        => $person->cedula,
             'first_name'    => $person->first_name,

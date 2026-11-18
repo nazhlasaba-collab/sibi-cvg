@@ -487,7 +487,7 @@ class DocumentationController extends ApiController
         $generatedBy = mb_strtoupper(trim((string) ($user?->fullname ?: $user?->name ?: '')), 'UTF-8');
 
         return [
-            'president_name' => $president ? mb_strtoupper($president->name, 'UTF-8') : '',
+            'president_name' => $president ? mb_strtoupper(trim($president->name . ' ' . $president->last_name), 'UTF-8') : '',
             'president_title' => $president && $president->isFemale() ? 'Presidenta' : 'Presidente',
             'president_resolution' => trim((string) ($president?->resolution ?? '')),
             'adjudicators' => $adjudicators->all(),

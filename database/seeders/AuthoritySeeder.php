@@ -17,6 +17,8 @@ class AuthoritySeeder extends Seeder
             [
                 'name'           => 'Héctor José Silva Hernández',
                 'id_number'      => 'V-15.844.126',
+                'cedula_prefix'  => 'V',
+                'cedula'         => '15844126',
                 'gender'         => 'M',
                 'authority_type' => 'PRESIDENTE',
                 'resolution'     => 'Decreto Presidencial N° 5.035 de fecha 05 de noviembre de 2024, publicado en la Gaceta Oficial de la República Bolivariana de Venezuela N° 45.000, de fecha 05 de noviembre de 2024',

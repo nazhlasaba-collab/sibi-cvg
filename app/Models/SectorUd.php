@@ -15,7 +15,6 @@ class SectorUd extends Model
 
     protected $fillable = [
         'code',
-        'cod_sector',
         'name',
         'parish_id',
         'status',

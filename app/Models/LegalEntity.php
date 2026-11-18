@@ -14,13 +14,8 @@ class LegalEntity extends Model
         'applicant_id',
     ];
 
-    protected $appends = [
-        'person_id',
-    ];
-
     protected $fillable = [
         'applicant_id',
-        'person_id',
         'business_name',
         'cedula',
         'cedula_prefix',
@@ -42,23 +37,9 @@ class LegalEntity extends Model
         'is_active'          => 'boolean',
     ];
 
-    public function getPersonIdAttribute(): ?string
-    {
-        return isset($this->attributes['applicant_id'])
-            ? (string) $this->attributes['applicant_id']
-            : null;
-    }
-
-    public function setPersonIdAttribute(?string $value): void
-    {
-        if ($value !== null) {
-            $this->attributes['applicant_id'] = $value;
-        }
-    }
-
     public function applicant()
     {
-        return $this->belongsTo(Applicant::class, 'applicant_id', 'applicant_id');
+        return $this->belongsTo(Applicant::class, 'applicant_id', 'id');
     }
 
     /** @deprecated Alias para el front. */

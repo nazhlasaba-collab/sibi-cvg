@@ -16,7 +16,7 @@ class GeoController extends ApiController
     {
         $data = State::where('status', self::ACTIVE)
             ->orderBy('name', self::ASC)
-            ->get(['id', 'name']);
+            ->get(['id', 'name', 'code']);
 
         return $this->returnOne('Estados obtenidos.', 200, $data);
     }
@@ -26,7 +26,7 @@ class GeoController extends ApiController
         $data = Municipality::where('state_id', $state)
             ->where('status', self::ACTIVE)
             ->orderBy('name', self::ASC)
-            ->get(['id', 'name']);
+            ->get(['id', 'name', 'code']);
 
         return $this->returnOne('Municipios obtenidos.', 200, $data);
     }
@@ -36,7 +36,7 @@ class GeoController extends ApiController
         $data = Parish::where('municipality_id', $municipality)
             ->where('status', self::ACTIVE)
             ->orderBy('name', self::ASC)
-            ->get(['id', 'name']);
+            ->get(['id', 'name', 'code']);
 
         return $this->returnOne('Parroquias obtenidas.', 200, $data);
     }
@@ -46,7 +46,7 @@ class GeoController extends ApiController
         $data = SectorUd::where('parish_id', $parish)
             ->where('status', self::ACTIVE)
             ->orderBy('name', self::ASC)
-            ->get(['id', 'code', 'name']);
+            ->get(['id', 'name', 'code']);
 
         return $this->returnOne('Sectores obtenidos.', 200, $data);
     }

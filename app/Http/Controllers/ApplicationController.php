@@ -41,17 +41,6 @@ class ApplicationController extends ApiController
             $query->where('id', 'ilike', '%' . $applicationId . '%');
         }
 
-        if ($httpRequest->filled('person_id')) {
-            $personId = $httpRequest->person_id;
-            $query->where(function ($q) use ($personId) {
-                $q->whereHas('person', function ($person) use ($personId) {
-                    $person->where('applicant_id', 'ilike', '%' . $personId . '%');
-                })->orWhereHas('applicants', function ($adjudicator) use ($personId) {
-                    $adjudicator->where('applicant_id', 'ilike', '%' . $personId . '%');
-                });
-            });
-        }
-
         if ($httpRequest->filled('cedula')) {
             $query->whereHas('person', function ($q) use ($httpRequest) {
                 $q->where('cedula', 'like', '%' . $httpRequest->cedula . '%');
@@ -91,32 +80,7 @@ class ApplicationController extends ApiController
             $query->where('parcela', 'like', '%' . $httpRequest->parcela . '%');
         }
 
-        // ── Estatus ────────────────────────────
-        
-        $statusIds = $this->resolveStatusIds($httpRequest);
-
-        if ($statusIds !== []) {
-            $relation = $httpRequest->input('status_scope') === 'history'
-                ? 'statuses'
-                : 'currentStatus';
-
-            $query->whereHas($relation, function ($q) use ($statusIds) {
-                $q->whereIn('status_id', $statusIds);
-            });
-        }
-
-        // Filtro por nombre de estatus (ej. ?status=inspección)
-        if ($httpRequest->filled('status')) {
-            $statusName = $httpRequest->status;
-            $relation = $httpRequest->input('status_scope') === 'history'
-                ? 'statuses.status'
-                : 'currentStatus.status';
-
-            $query->whereHas($relation, function ($q) use ($statusName) {
-                $q->where('name', 'ilike', '%' . $statusName . '%');
-            });
-        }
-        // ────────────────────────────────────────────────────────────────
+        $this->filterByStatus($query, $httpRequest);
 
         $this->filterByCadastralCode($query, $httpRequest);
 
@@ -766,15 +730,15 @@ class ApplicationController extends ApiController
         }
 
         $states = State::whereIn('id', $collection->pluck('state_id')->filter()->unique())
-            ->get(['id', 'name', 'code', 'cod_state'])
+            ->get(['id', 'name', 'code'])
             ->keyBy('id');
 
         $municipalities = Municipality::whereIn('id', $collection->pluck('municipality_id')->filter()->unique())
-            ->get(['id', 'name', 'code', 'cod_municipality'])
+            ->get(['id', 'name', 'code'])
             ->keyBy('id');
 
         $parishes = Parish::whereIn('id', $collection->pluck('parish_id')->filter()->unique())
-            ->get(['id', 'name', 'code', 'cod_parish'])
+            ->get(['id', 'name', 'code'])
             ->keyBy('id');
 
         $sectors = SectorUd::whereIn('id', $collection->pluck('sector_id')->filter()->unique())
@@ -804,19 +768,19 @@ class ApplicationController extends ApiController
 
             $item->setAttribute('state', $state ? [
                 'id'   => $state->id,
-                'code' => $state->code ?: $state->cod_state,
+                'code' => $state->code,
                 'name' => $state->name,
             ] : null);
 
             $item->setAttribute('municipality', $municipality ? [
                 'id'   => $municipality->id,
-                'code' => $municipality->code ?: $municipality->cod_municipality,
+                'code' => $municipality->code,
                 'name' => $municipality->name,
             ] : null);
 
             $item->setAttribute('parish', $parish ? [
                 'id'   => $parish->id,
-                'code' => $parish->code ?: $parish->cod_parish,
+                'code' => $parish->code,
                 'name' => $parish->name,
             ] : null);
 
@@ -845,25 +809,64 @@ class ApplicationController extends ApiController
         });
     }
 
-    protected function resolveStatusIds(HttpRequest $httpRequest): array
+    protected function filterByStatus($query, HttpRequest $httpRequest): void
     {
-        $input = $httpRequest->input('status_id');
+        $input = $httpRequest->input('status', $httpRequest->input('status_id', $httpRequest->input('current_status_id')));
 
-        if ($httpRequest->filled('current_status_id')) {
-            $input = $httpRequest->input('current_status_id');
-            $httpRequest->merge(['status_scope' => 'current']);
+        if (blank($input) && $input !== 0 && $input !== '0') {
+            return;
         }
 
-        if (blank($input)) {
-            return [];
-        }
+        $history = $httpRequest->input('status_scope') === 'history';
+        $ids = $this->statusIds($input);
 
+        $query->whereExists(function ($rows) use ($input, $history, $ids) {
+            $rows->selectRaw('1')
+                ->from('application_statuses as current_row')
+                ->whereColumn('current_row.application_id', 'application.id');
+
+            if (! $history) {
+                $rows->whereRaw('
+                    (current_row.date, current_row.status_id) = (
+                        select latest.date, latest.status_id
+                        from application_statuses as latest
+                        where latest.application_id = current_row.application_id
+                        order by latest.date desc, latest.status_id desc
+                        limit 1
+                    )
+                ');
+            }
+
+            if ($ids !== []) {
+                $rows->whereIn('current_row.status_id', $ids);
+
+                return;
+            }
+
+            $rows->whereExists(function ($status) use ($input) {
+                $status->selectRaw('1')
+                    ->from('statuses')
+                    ->whereColumn('statuses.id', 'current_row.status_id')
+                    ->where('statuses.name', 'ilike', '%' . $input . '%');
+            });
+        });
+    }
+
+    protected function statusIds(mixed $input): array
+    {
         $values = is_array($input) ? $input : explode(',', (string) $input);
+        $ids = [];
 
-        return array_values(array_filter(
-            array_map('intval', $values),
-            fn ($id) => $id > 0
-        ));
+        foreach ($values as $value) {
+            $value = trim((string) $value);
+            if ($value === '' || ! ctype_digit($value) || (int) $value < 1) {
+                return [];
+            }
+
+            $ids[] = (int) $value;
+        }
+
+        return array_values(array_unique($ids));
     }
 
     protected function attachCurrentStatus($collection): void

@@ -17,7 +17,7 @@ class Parish extends Model
     protected $fillable = [
         "id",
         "name",
-        "cod_parish",
+        "code",
         "municipality_id",
         "status",
         "name_user_created",
