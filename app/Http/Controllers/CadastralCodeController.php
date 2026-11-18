@@ -12,10 +12,7 @@ use Illuminate\Support\Facades\Validator;
 
 class CadastralCodeController extends ApiController
 {
-    /**
-     * Alta del formulario completo: estado, municipio, parroquia y sector.
-     * El código no se usa como id.
-     */
+    
     public function store(HttpRequest $http)
     {
         $validator = Validator::make($http->all(), [
