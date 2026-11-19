@@ -156,7 +156,8 @@ Route::middleware(['auth:sanctum', 'system'])->group(function () {
 
     Route::middleware('module:inspection.edit')->group(function () {
         Route::post('/application/{id}/inspections', [InspectionController::class, 'storeForApplication']);
-        Route::post('/inspections/{id}/basic-info', [InspectionController::class, 'updateBasicInfo']);
+        Route::post('/inspections/{id}/basic-info', [InspectionController::class, 'storeBasicInfo']);
+        Route::put('/inspections/{id}/basic-info', [InspectionController::class, 'updateBasicInfo']);
         Route::post('/inspections/{id}/observation', [InspectionController::class, 'observation']);
         Route::post('/inspections/{id}/boundaries', [InspectionController::class, 'updateBoundaries']);
         Route::post('/inspections/{id}/improvements', [InspectionController::class, 'updateImprovements']);

@@ -14,6 +14,14 @@ class InspectionResource extends JsonResource
             'id'              => $this->id,
             'application_id'  => $this->application_id,
             'ctu_number'      => $this->whenLoaded('application', fn () => $this->application?->ctu?->partner_code),
+            'ctu'             => $this->whenLoaded('application', fn () => $this->application?->relationLoaded('ctu') && $this->application->ctu
+                ? [
+                    'id'           => $this->application->ctu->id,
+                    'partner_code' => $this->application->ctu->partner_code,
+                    'name'         => $this->application->ctu->name,
+                ]
+                : null
+            ),
             'registration_end_date' => $this->whenLoaded('application', fn () =>
                 optional($this->application?->registration_end_date)->format('Y-m-d')
             ),
@@ -37,6 +45,11 @@ class InspectionResource extends JsonResource
             'cadastral_code' => $this->when(
                 $this->relationLoaded('cadastralCode') || $this->relationLoaded('observedCadastralCode'),
                 fn () => $this->cadastralCodePayload()
+            ),
+
+            'plot' => $this->when(
+                $this->relationLoaded('cadastralCode'),
+                fn () => $this->plotPayload()
             ),
 
             // Pestaña Linderos
@@ -173,6 +186,26 @@ class InspectionResource extends JsonResource
         }
 
         return $payload;
+    }
+
+    protected function plotPayload(): ?array
+    {
+        $code = $this->cadastralCode;
+        if (! $code || ! $code->relationLoaded('plots')) {
+            return null;
+        }
+
+        $plot = $code->plots->first();
+        if (! $plot) {
+            return null;
+        }
+
+        return [
+            'id'           => $plot->id,
+            'urban_zone'   => $plot->urban_zone,
+            'street'       => $plot->street,
+            'house_number' => $plot->house_number,
+        ];
     }
 
     protected function personSummary($person): array

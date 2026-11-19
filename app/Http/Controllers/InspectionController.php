@@ -20,6 +20,7 @@ use App\Models\Inspection;
 use App\Models\LandData;
 use App\Models\Occupant;
 use App\Models\OperationalData;
+use App\Models\Plot;
 use App\Models\Applicant;
 use App\Models\Application;
 use App\Models\ApplicationStatus;
@@ -87,14 +88,8 @@ class InspectionController extends ApiController
    
     protected function fillCadastralLocationCodes(Inspection $inspection, array $code): array
     {
-        $sector = SectorUd::with(['parish.municipality.state'])->find($code['sector_id'] ?? null);
-        $parish = $sector?->parish;
-        $municipality = $parish?->municipality;
-        $state = $municipality?->state;
-
-        $code['state_code'] = $this->catalogCode($state);
-        $code['municipality_code'] = $this->catalogCode($municipality);
-        $code['parish_code'] = $this->catalogCode($parish);
+        unset($code['sector_code']);
+        $sector = SectorUd::find($code['sector_id'] ?? null);
         $code['sector_code'] = $this->catalogCode($sector);
 
         $neighborhood = ! empty($code['neighborhood_id'])
@@ -288,6 +283,27 @@ class InspectionController extends ApiController
         }
     }
 
+    protected function savePlot(CadastralCode $code, array $data): void
+    {
+        $fields = [];
+        foreach (['urban_zone', 'street', 'house_number'] as $key) {
+            if (! array_key_exists($key, $data)) {
+                continue;
+            }
+            $value = is_string($data[$key]) ? trim($data[$key]) : $data[$key];
+            $fields[$key] = ($value === '' || $value === null) ? null : $value;
+        }
+
+        if ($fields === []) {
+            return;
+        }
+
+        Plot::updateOrCreate(
+            ['cadastral_code_id' => $code->id],
+            $fields
+        );
+    }
+
     protected function clearCadastralObservation(Inspection $inspection): void
     {
         $lines = preg_split("/\r\n|\n|\r/", (string) $inspection->observations) ?: [];
@@ -304,7 +320,7 @@ class InspectionController extends ApiController
     protected function loadInspection(int $id): ?Inspection
     {
         return Inspection::with([
-            'application.person', 'application.ctu', 'cadastralCode', 'observedCadastralCode', 'boundary', 'improvements.occupant.applicant', 'landData',
+            'application.person', 'application.ctu', 'cadastralCode.plots', 'observedCadastralCode', 'boundary', 'improvements.occupant.applicant', 'landData',
             'operationalData.technician', 'operationalData.coordinator',
             'benefactions.occupants.person',
         ])->find($id);
@@ -478,7 +494,7 @@ class InspectionController extends ApiController
         if (! $application) return $this->returnOne('Solicitud no encontrada.', 404, null);
 
         $inspections = Inspection::with([
-                'application.person', 'application.ctu', 'cadastralCode', 'observedCadastralCode', 'boundary', 'improvements.occupant.applicant', 'landData',
+                'application.person', 'application.ctu', 'cadastralCode.plots', 'observedCadastralCode', 'boundary', 'improvements.occupant.applicant', 'landData',
                 'operationalData.technician', 'operationalData.coordinator',
                 'benefactions.occupants.person',
             ])
@@ -592,13 +608,36 @@ class InspectionController extends ApiController
         }
     }
 
-    /** PUT /sibi/inspections/{id}/basic-info */
+    /** POST /api/v1/inspections/{id}/basic-info */
+    public function storeBasicInfo(UpdateInspectionBasicInfoRequest $req, int $id)
+    {
+        return $this->saveBasicInfo($req, $id, creating: true);
+    }
+
+    /** PUT /api/v1/inspections/{id}/basic-info */
     public function updateBasicInfo(UpdateInspectionBasicInfoRequest $req, int $id)
     {
-        $inspection = Inspection::find($id);
-        if (! $inspection) return $this->returnOne('Inspección no encontrada.', 404, null);
+        return $this->saveBasicInfo($req, $id, creating: false);
+    }
 
-        if ($err = $this->ensureEditable($inspection, $req)) return $err;
+    protected function saveBasicInfo(UpdateInspectionBasicInfoRequest $req, int $id, bool $creating)
+    {
+        $inspection = Inspection::find($id);
+        if (! $inspection) {
+            return $this->returnOne('Inspección no encontrada.', 404, null);
+        }
+
+        if ($err = $this->ensureEditable($inspection, $req)) {
+            return $err;
+        }
+
+        $exists = CadastralCode::where('inspection_id', $inspection->id)->exists();
+        if ($creating && $exists) {
+            return $this->returnOne('La información ya está registrada.', 409, null);
+        }
+        if (! $creating && ! $exists) {
+            return $this->returnOne('Debe registrar la información antes de actualizarla.', 422, null);
+        }
 
         $data = $req->validated();
         $data['cadastral_code']['par'] = trim((string) ($data['cadastral_code']['par'] ?? ''));
@@ -611,20 +650,30 @@ class InspectionController extends ApiController
         DB::connection('sibi')->beginTransaction();
         try {
             $this->claimCadastralCodeFromDeletedApplication($inspection, $data['cadastral_code']);
-            CadastralCode::updateOrCreate(
+            $cadastralCode = CadastralCode::updateOrCreate(
                 ['inspection_id' => $inspection->id],
                 $data['cadastral_code']
             );
+            $this->savePlot($cadastralCode, $data);
             $this->clearCadastralObservation($inspection);
             $inspection->save();
 
             DB::connection('sibi')->commit();
-            return $this->returnOne('Información básica actualizada.', 200,
-                new InspectionResource($this->loadInspection($inspection->id)));
 
+            $message = $creating
+                ? 'Información básica registrada.'
+                : 'Información básica actualizada.';
+
+            return $this->returnOne($message, $creating ? 201 : 200,
+                new InspectionResource($this->loadInspection($inspection->id)));
         } catch (\Throwable $e) {
             DB::connection('sibi')->rollBack();
-            return $this->returnOne('Error al actualizar.', 500, $e->getMessage());
+
+            return $this->returnOne(
+                $creating ? 'Error al registrar.' : 'Error al actualizar.',
+                500,
+                $e->getMessage()
+            );
         }
     }
 
