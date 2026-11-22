@@ -147,7 +147,7 @@ class InspectionController extends ApiController
     {
         $query = CadastralCode::query();
 
-        foreach (['state_code', 'municipality_code', 'parish_code', 'sector_code', 'amb', 'manz', 'par', 'sbp', 'niv', 'und'] as $field) {
+        foreach (['amb', 'manz', 'par', 'sbp', 'niv', 'und'] as $field) {
             $value = trim((string) ($code[$field] ?? ''));
             if ($value === '') {
                 $query->where(function ($inner) use ($field) {
@@ -156,6 +156,13 @@ class InspectionController extends ApiController
             } else {
                 $query->where($field, $value);
             }
+        }
+
+        $sectorId = $code['sector_id'] ?? null;
+        if ($sectorId === null || $sectorId === '') {
+            $query->whereNull('sector_id');
+        } else {
+            $query->where('sector_id', $sectorId);
         }
 
         return $query;
