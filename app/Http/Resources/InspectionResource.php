@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\CurrentUseEnum;
 use App\Models\CadastralCodeObservation;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -125,6 +126,7 @@ class InspectionResource extends JsonResource
                 'phone_service'       => $this->landData->phone_service,
                 'topography'          => $this->landData->topography,
                 'current_use'         => $this->landData->current_use,
+                'current_use_label'   => CurrentUseEnum::fromInput($this->landData->current_use)?->label(),
                 'zoning'              => $this->landData->zoning,
                 'unit_price'          => $this->landData->unit_price,
                 'land_area'           => $this->landData->land_area,
