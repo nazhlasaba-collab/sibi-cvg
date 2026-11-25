@@ -12,6 +12,7 @@ class Authority extends Model
 
     protected $fillable = [
         'name',
+        'title',
         'last_name',
         'cedula_prefix',
         'cedula',

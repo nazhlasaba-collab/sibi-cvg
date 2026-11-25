@@ -47,6 +47,7 @@ Route::middleware(['auth:sanctum', 'system'])->group(function () {
         Route::post('/requirements', [RequirementController::class, 'store']);
         Route::get('/requirements/{id}', [RequirementController::class, 'show']);
         Route::put('/requirements/{id}', [RequirementController::class, 'update']);
+        Route::patch('/requirements/{id}/status', [RequirementController::class, 'updateStatus']);
 
         Route::get('/authorities', [AuthorityController::class, 'index']);
         Route::post('/authorities', [AuthorityController::class, 'store']);

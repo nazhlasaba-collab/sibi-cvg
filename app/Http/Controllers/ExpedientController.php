@@ -32,11 +32,21 @@ class ExpedientController extends ApiController
             }
 
             $data = $query->orderBy('id')->get()->map(function ($r) {
+                $type = $r->person_type;
+
                 return [
-                    'id'          => $r->id,
-                    'description' => $r->description,
-                    'is_required' => $r->is_required,
-                    'is_active'   => (bool) $r->is_active,
+                    'id'                => $r->id,
+                    'description'       => $r->description,
+                    'applicant_type'    => $type,
+                    'person_type'       => $type,
+                    'person_type_label' => match ($type) {
+                        'N' => 'Natural',
+                        'J' => 'Jurídico',
+                        'T' => 'Todos',
+                        default => null,
+                    },
+                    'is_required'       => $r->is_required,
+                    'is_active'         => (bool) $r->is_active,
                 ];
             });
 
@@ -289,13 +299,23 @@ class ExpedientController extends ApiController
                 ];
             }
 
+            $type = $r->person_type;
+
             return [
-                'id'               => $r->id,
-                'description'      => $r->description,
-                'is_required'      => $r->is_required,
-                'is_required_bool' => $r->is_required_bool,
-                'is_active'        => (bool) $r->is_active,
-                'is_checked'       => $checked,
+                'id'                => $r->id,
+                'description'       => $r->description,
+                'applicant_type'    => $type,
+                'person_type'       => $type,
+                'person_type_label' => match ($type) {
+                    'N' => 'Natural',
+                    'J' => 'Jurídico',
+                    'T' => 'Todos',
+                    default => null,
+                },
+                'is_required'       => $r->is_required,
+                'is_required_bool'  => $r->is_required_bool,
+                'is_active'         => (bool) $r->is_active,
+                'is_checked'        => $checked,
             ];
         });
     }

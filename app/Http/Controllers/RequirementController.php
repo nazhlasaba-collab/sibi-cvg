@@ -122,6 +122,7 @@ class RequirementController extends ApiController
         return [
             'id'                => $requirement->id,
             'description'       => $requirement->description,
+            'applicant_type'    => $type,
             'person_type'       => $type,
             'person_type_label' => match ($type) {
                 'N' => 'Natural',

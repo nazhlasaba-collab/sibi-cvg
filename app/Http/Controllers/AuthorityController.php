@@ -125,6 +125,7 @@ class AuthorityController extends ApiController
             'rif_prefix'           => ['nullable', 'string', 'max:1'],
             'rif'                  => ['nullable', 'string', 'max:20'],
             'name'                 => [$required, 'string', 'max:150'],
+            'title'                => ['nullable', 'string', 'max:30'],
             'last_name'            => ['nullable', 'string', 'max:150'],
             'gender'               => [$required, 'in:M,F'],
             'authority_type'       => [$required, 'in:PRESIDENTE,GERENTE'],
@@ -177,6 +178,11 @@ class AuthorityController extends ApiController
         if ($http->filled('cedula')) {
             $digits = preg_replace('/\D/', '', (string) $http->input('cedula')) ?? '';
             $http->merge(['cedula' => $digits !== '' ? $digits : trim((string) $http->input('cedula'))]);
+        }
+
+        if ($http->exists('title') && is_string($http->input('title'))) {
+            $title = trim($http->input('title'));
+            $http->merge(['title' => $title !== '' ? $title : null]);
         }
 
         if ($http->exists('rif_prefix') && is_string($http->input('rif_prefix'))) {
@@ -256,6 +262,7 @@ class AuthorityController extends ApiController
             'rif_prefix'           => $authority->rif_prefix,
             'rif'                  => $authority->rif,
             'name'                 => $authority->name,
+            'title'                => $authority->title,
             'last_name'            => $authority->last_name,
             'gender'               => $authority->gender,
             'gender_label'         => $authority->isFemale() ? 'Femenino' : 'Masculino',

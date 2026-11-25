@@ -105,7 +105,8 @@ class AuthoritySeeder extends Seeder
                 'id'                   => $person[0],
                 'cedula_prefix'        => 'V',
                 'cedula'               => $person[1],
-                'name'                 => $person[2],
+                'name'                 => $this->splitTitle($person[2])[1],
+                'title'                => $this->splitTitle($person[2])[0],
                 'last_name'            => $person[3],
                 'gender'               => $person[4],
                 'authority_type'       => $person[5],
@@ -117,5 +118,19 @@ class AuthoritySeeder extends Seeder
                 'rif'                  => $person[10],
             ];
         }, $people);
+    }
+
+    /**
+     * @return array{0: ?string, 1: string}
+     */
+    private function splitTitle(string $name): array
+    {
+        $name = trim($name);
+
+        if (preg_match('/^(ABOG|ABG|ING|ECON|LCDA|LCDO|LIC|DR|DRA|ARQ|TSU)\.?\s+(.+)$/iu', $name, $matches)) {
+            return [rtrim(mb_strtoupper($matches[1]), '.') . '.', trim($matches[2])];
+        }
+
+        return [null, $name];
     }
 }

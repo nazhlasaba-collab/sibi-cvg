@@ -18,7 +18,16 @@ class Ctu extends Model
         'status',
     ];
 
+    protected $appends = [
+        'reverse_amount',
+    ];
+
     protected $casts = [
         'registration_date' => 'date:Y-m-d',
     ];
+
+    public function getReverseAmountAttribute(): mixed
+    {
+        return $this->attributes['reserve_amount'] ?? null;
+    }
 }

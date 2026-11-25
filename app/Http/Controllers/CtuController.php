@@ -29,10 +29,12 @@ class CtuController extends ApiController
 
     public function store(HttpRequest $http)
     {
+        $this->normalize($http);
+
         $validator = Validator::make($http->all(), $this->rules());
 
         if ($validator->fails()) {
-            return $this->returnOne('Errores de validación.', 422, $validator->errors());
+            return $this->returnOne($validator->errors()->first() ?: 'Errores de validación.', 422, $validator->errors());
         }
 
         $data = $validator->validated();
@@ -51,10 +53,12 @@ class CtuController extends ApiController
             return $this->returnOne('CTU no encontrado.', 404, null);
         }
 
+        $this->normalize($http);
+
         $validator = Validator::make($http->all(), $this->rules($ctu->id, partial: true));
 
         if ($validator->fails()) {
-            return $this->returnOne('Errores de validación.', 422, $validator->errors());
+            return $this->returnOne($validator->errors()->first() ?: 'Errores de validación.', 422, $validator->errors());
         }
 
         $data = $validator->validated();
@@ -276,6 +280,24 @@ class CtuController extends ApiController
         ];
     }
 
+    protected function normalize(HttpRequest $http): void
+    {
+        $input = $http->all();
+
+        if (array_key_exists('reverse_amount', $input) && ! array_key_exists('reserve_amount', $input)) {
+            $input['reserve_amount'] = $input['reverse_amount'];
+        }
+        unset($input['reverse_amount']);
+
+        foreach ($input as $key => $value) {
+            if ($value === '') {
+                $input[$key] = null;
+            }
+        }
+
+        $http->replace($input);
+    }
+
     protected function rules(?int $ignoreId = null, bool $partial = false): array
     {
         $required = $partial ? 'sometimes' : 'required';
@@ -292,6 +314,10 @@ class CtuController extends ApiController
             'representative_id'        => ['nullable', 'string', 'max:11'],
             'position'                 => ['nullable', 'string', 'max:20'],
             'phone'                    => ['nullable', 'string', 'max:50'],
+            'purchase_area'            => ['nullable', 'numeric', 'min:0'],
+            'reserve_amount'           => ['nullable', 'numeric', 'min:0'],
+            'initial_payment'          => ['nullable', 'numeric', 'min:0'],
+            'discount'                 => ['nullable', 'numeric', 'min:0'],
             'installment_count'        => ['nullable', 'integer', 'min:0'],
             'registration_number'      => ['nullable', 'string', 'max:10'],
             'protocol'                 => ['nullable', 'string', 'max:60'],
