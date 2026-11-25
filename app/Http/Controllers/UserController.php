@@ -130,6 +130,48 @@ class UserController extends ApiController
         return $this->returnOne('Usuario actualizado exitosamente.', 200, $this->userPayload($systemUser->fresh(['user'])));
     }
 
+    public function updateStatus(Request $request, int $id)
+    {
+        $actorSystemUser = $this->actorInSystem($request);
+        if ($actorSystemUser instanceof \Illuminate\Http\JsonResponse) {
+            return $actorSystemUser;
+        }
+
+        $systemUser = $this->systemUserInActorSystem($actorSystemUser, $id);
+        if (! $systemUser || ! $systemUser->user) {
+            return $this->returnOne('Usuario no encontrado.', 404, null);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        if ($validator->fails()) {
+            return $this->returnOne('Errores de validación.', 422, $validator->errors());
+        }
+
+        $status = $request->boolean('is_active') ? self::ACTIVE : self::INACTIVE;
+        $actor = $actorSystemUser->user?->name ?? 'system';
+
+        DB::connection('ambiente')->beginTransaction();
+        try {
+            $systemUser->user->update([
+                'status' => $status,
+                'name_user_updated' => $actor,
+            ]);
+            $systemUser->status = $status;
+            $systemUser->name_user_updated = $actor;
+            $systemUser->save();
+
+            DB::connection('ambiente')->commit();
+        } catch (\Exception $e) {
+            DB::connection('ambiente')->rollBack();
+            return $this->returnOne('Error al actualizar el estado.', 500, $e->getMessage());
+        }
+
+        return $this->returnOne('Estado actualizado.', 200, $this->userPayload($systemUser->fresh(['user'])));
+    }
+
     public function store(Request $request)
     {
         $request->merge([
@@ -250,6 +292,7 @@ class UserController extends ApiController
             'name' => $user?->name,
             'email' => $user?->email,
             'status' => $user?->status,
+            'is_active' => $user?->status === self::ACTIVE,
             'role' => $systemUser->getRoleNames()->first(),
             'system_user_id' => $systemUser->id,
             'name_user_created' => $user?->name_user_created,

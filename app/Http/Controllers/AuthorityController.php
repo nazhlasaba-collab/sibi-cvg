@@ -93,6 +93,28 @@ class AuthorityController extends ApiController
         return $this->returnOne('Autoridad actualizada correctamente.', 200, $this->payload($authority->fresh()));
     }
 
+    public function updateStatus(HttpRequest $http, int $id)
+    {
+        $authority = Authority::find($id);
+        if (! $authority) {
+            return $this->returnOne('Autoridad no encontrada.', 404, null);
+        }
+
+        $validator = Validator::make($http->all(), [
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        if ($validator->fails()) {
+            return $this->returnOne('Errores de validación.', 422, $validator->errors());
+        }
+
+        $authority->update([
+            'active' => $http->boolean('is_active') ? 'S' : 'N',
+        ]);
+
+        return $this->returnOne('Estado actualizado.', 200, $this->payload($authority->fresh()));
+    }
+
     protected function rules(bool $partial = false): array
     {
         $required = $partial ? 'sometimes' : 'required';
@@ -245,6 +267,7 @@ class AuthorityController extends ApiController
             'active'               => $active ? 'S' : 'N',
             'status'               => $active ? 'active' : 'inactive',
             'status_label'         => $active ? 'Activo' : 'Inactivo',
+            'is_active'            => $active,
         ];
     }
 }

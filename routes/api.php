@@ -33,6 +33,7 @@ Route::middleware(['auth:sanctum', 'system'])->group(function () {
         Route::post('/users', [UserController::class, 'store']);
         Route::get('/users/{id}', [UserController::class, 'show']);
         Route::put('/users/{id}', [UserController::class, 'update']);
+        Route::patch('/users/{id}/status', [UserController::class, 'updateStatus']);
 
         Route::get('/ctus', [CtuController::class, 'index']);
         Route::post('/ctus', [CtuController::class, 'store']);
@@ -52,6 +53,7 @@ Route::middleware(['auth:sanctum', 'system'])->group(function () {
         Route::get('/authorities/{id}', [AuthorityController::class, 'show']);
         Route::put('/authorities/{id}', [AuthorityController::class, 'update']);
 
+        Route::patch('/authorities/{id}/status', [AuthorityController::class, 'updateStatus']);
         Route::get('/legal_tradition', [LegalTraditionController::class, 'index']);
         Route::post('/legal_tradition', [LegalTraditionController::class, 'store']);
         Route::get('/legal_tradition/{id}/sectors', [LegalTraditionController::class, 'sectors']);

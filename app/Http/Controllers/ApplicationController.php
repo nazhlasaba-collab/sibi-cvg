@@ -563,7 +563,8 @@ class ApplicationController extends ApiController
         $suffix = $prefixes[$type] ?? 'SU';
         $prefix = $year . $suffix;  
 
-        $last = Application::where('id', 'like', "{$prefix}%")
+        $last = Application::withTrashed()
+            ->where('id', 'like', "{$prefix}%")
             ->orderByDesc('id')
             ->lockForUpdate()
             ->first();

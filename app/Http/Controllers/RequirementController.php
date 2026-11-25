@@ -81,6 +81,28 @@ class RequirementController extends ApiController
         return $this->returnOne('Requisito actualizado correctamente.', 200, $this->payload($requirement->fresh()));
     }
 
+    public function updateStatus(HttpRequest $http, int $id)
+    {
+        $requirement = Requirement::find($id);
+        if (! $requirement) {
+            return $this->returnOne('Requisito no encontrado.', 404, null);
+        }
+
+        $validator = Validator::make($http->all(), [
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        if ($validator->fails()) {
+            return $this->returnOne('Errores de validación.', 422, $validator->errors());
+        }
+
+        $requirement->update([
+            'is_active' => $http->boolean('is_active'),
+        ]);
+
+        return $this->returnOne('Estado actualizado.', 200, $this->payload($requirement->fresh()));
+    }
+
     protected function rules(bool $partial = false): array
     {
         $required = $partial ? 'sometimes' : 'required';

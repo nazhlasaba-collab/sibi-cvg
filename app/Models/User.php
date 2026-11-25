@@ -24,6 +24,11 @@ class User extends Authenticatable
     protected $fillable = [
         'fullname',
         'name',
+        'first_name',
+        'last_name',
+        'cedula_prefix',
+        'cedula',
+        'description',
         'email',
         'password',
         'status',
