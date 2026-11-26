@@ -16,6 +16,7 @@ use App\Http\Controllers\LegalTraditionController;
 use App\Http\Controllers\CadastralCodeController;
 use App\Http\Controllers\DocumentFormatController;
 use App\Http\Controllers\StatusController;
+use App\Http\Controllers\OperationalStaffController;
 
 // ============================
 //  Auth
@@ -158,6 +159,8 @@ Route::middleware(['auth:sanctum', 'system'])->group(function () {
     });
 
     Route::middleware('module:inspection.edit')->group(function () {
+        Route::get('/technicians', [OperationalStaffController::class, 'technicians']);
+        Route::get('/coordinators', [OperationalStaffController::class, 'coordinators']);
         Route::post('/application/{id}/inspections', [InspectionController::class, 'storeForApplication']);
         Route::post('/inspections/{id}/basic-info', [InspectionController::class, 'storeBasicInfo']);
         Route::put('/inspections/{id}/basic-info', [InspectionController::class, 'updateBasicInfo']);
