@@ -56,12 +56,13 @@ Route::middleware(['auth:sanctum', 'system'])->group(function () {
         Route::put('/authorities/{id}', [AuthorityController::class, 'update']);
 
         Route::patch('/authorities/{id}/status', [AuthorityController::class, 'updateStatus']);
-        Route::get('/legal_tradition', [LegalTraditionController::class, 'index']);
-        Route::post('/legal_tradition', [LegalTraditionController::class, 'store']);
-        Route::get('/legal_tradition/{id}/sectors', [LegalTraditionController::class, 'sectors']);
-        Route::post('/legal_tradition/{id}/sectors', [LegalTraditionController::class, 'storeSector']);
-        Route::get('/legal_tradition/{id}', [LegalTraditionController::class, 'show']);
-        Route::put('/legal_tradition/{id}', [LegalTraditionController::class, 'update']);
+        Route::get('/legal-traditions', [LegalTraditionController::class, 'index']);
+        Route::post('/legal-traditions', [LegalTraditionController::class, 'store']);
+        Route::get('/legal-traditions/{id}/sectors', [LegalTraditionController::class, 'sectors']);
+        Route::post('/legal-traditions/{id}/sectors', [LegalTraditionController::class, 'storeSector']);
+        Route::patch('/legal-traditions/{id}/status', [LegalTraditionController::class, 'updateStatus']);
+        Route::get('/legal-traditions/{id}', [LegalTraditionController::class, 'show']);
+        Route::put('/legal-traditions/{id}', [LegalTraditionController::class, 'update']);
 
         Route::post('/cadastral/states', [CadastralCodeController::class, 'storeState']);
         Route::put('/cadastral/states/{id}', [CadastralCodeController::class, 'updateState']);

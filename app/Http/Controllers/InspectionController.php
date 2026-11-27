@@ -583,9 +583,12 @@ class InspectionController extends ApiController
 
         $active = Inspection::activeInspectionFor($applicationId);
         if ($active) {
-            return $this->returnOne(
-                "Debe culminar la inspección #{$active->id} antes de crear una nueva.",
-                422, ['active_inspection_id' => $active->id]);
+            $data = $httpRequest->validated();
+            $active->inspection_date = $data['inspection_date'];
+            $active->save();
+
+            return $this->returnOne('Inspección registrada correctamente.', 200,
+                new InspectionResource($this->loadInspection($active->id)));
         }
 
         $data = $httpRequest->validated();

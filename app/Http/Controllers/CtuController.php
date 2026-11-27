@@ -38,6 +38,7 @@ class CtuController extends ApiController
         }
 
         $data = $validator->validated();
+        $data['representative_id_prefix'] = $data['representative_id_prefix'] ?? 'V';
         $data['status'] = $data['status'] ?? self::ACTIVE;
         $data['registration_order'] = $data['registration_order'] ?? 0;
 
@@ -62,6 +63,9 @@ class CtuController extends ApiController
         }
 
         $data = $validator->validated();
+        if (array_key_exists('representative_id_prefix', $data) && blank($data['representative_id_prefix'])) {
+            $data['representative_id_prefix'] = 'V';
+        }
         if ($data === []) {
             return $this->returnOne('No hay datos para actualizar.', 422, null);
         }

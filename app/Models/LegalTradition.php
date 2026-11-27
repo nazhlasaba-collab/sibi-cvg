@@ -24,10 +24,12 @@ class LegalTradition extends Model
         'city',
         'address',
         'cancellation',
+        'is_active',
     ];
 
     protected $casts = [
         'registry_date' => 'date:Y-m-d',
+        'is_active'     => 'boolean',
     ];
 
     public function sectors()

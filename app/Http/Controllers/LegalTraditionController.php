@@ -29,7 +29,7 @@ class LegalTraditionController extends ApiController
 
     public function store(HttpRequest $http)
     {
-        $validator = Validator::make($http->all(), $this->rules());
+        $validator = Validator::make($this->frontAttributes($http->all()), $this->rules());
         if ($validator->fails()) {
             return $this->returnOne('Errores de validación.', 422, $validator->errors());
         }
@@ -46,7 +46,7 @@ class LegalTraditionController extends ApiController
             return $this->returnOne('Oficina de tradición legal no encontrada.', 404, null);
         }
 
-        $validator = Validator::make($http->all(), $this->rules(partial: true));
+        $validator = Validator::make($this->frontAttributes($http->all()), $this->rules(partial: true));
         if ($validator->fails()) {
             return $this->returnOne('Errores de validación.', 422, $validator->errors());
         }
@@ -61,8 +61,30 @@ class LegalTraditionController extends ApiController
         return $this->returnOne('Oficina de tradición legal actualizada.', 200, $this->payload($registry->fresh()));
     }
 
+    public function updateStatus(HttpRequest $http, int $id)
+    {
+        $registry = LegalTradition::find($id);
+        if (! $registry) {
+            return $this->returnOne('Oficina de tradición legal no encontrada.', 404, null);
+        }
+
+        $validator = Validator::make($http->all(), [
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        if ($validator->fails()) {
+            return $this->returnOne('Errores de validación.', 422, $validator->errors());
+        }
+
+        $registry->update([
+            'is_active' => $http->boolean('is_active'),
+        ]);
+
+        return $this->returnOne('Estado actualizado.', 200, $this->payload($registry->fresh()));
+    }
+
     /**
-     * GET /api/v1/legal_tradition/{id}/sectors
+     * GET /api/v1/legal-traditions/{id}/sectors
      * UD actuales de la oficina.
      */
     public function sectors(int $id)
@@ -124,6 +146,28 @@ class LegalTraditionController extends ApiController
         return $this->returnOne('Sector asociado a la oficina.', 201, $this->currentSectors($registry));
     }
 
+    protected function frontAttributes(array $input): array
+    {
+        if (array_key_exists('date', $input)) {
+            $input['registry_date'] = $input['date'];
+            unset($input['date']);
+        }
+
+        if (array_key_exists('registration_number', $input)) {
+            $number = $input['registration_number'];
+            $input['registry_number'] = ($number === null || $number === '') ? null : (string) $number;
+            unset($input['registration_number']);
+        }
+
+        if (array_key_exists('tome', $input)) {
+            $tome = $input['tome'];
+            $input['volume'] = ($tome === null || $tome === '') ? null : (string) $tome;
+            unset($input['tome']);
+        }
+
+        return $input;
+    }
+
     protected function rules(bool $partial = false): array
     {
         $required = $partial ? 'sometimes' : 'required';
@@ -150,11 +194,11 @@ class LegalTraditionController extends ApiController
         return [
             'id'              => $registry->id,
             'office'          => $registry->office,
-            'registry_date'   => optional($registry->registry_date)->format('Y-m-d'),
-            'registry_number' => $registry->registry_number,
+            'date'            => optional($registry->registry_date)->format('Y-m-d'),
+            'registration_number' => $registry->registry_number,
             'folios'          => $registry->folios,
             'protocol'        => $registry->protocol,
-            'volume'          => $registry->volume,
+            'tome'            => $registry->volume,
             'quarter'         => $registry->quarter,
             'year'            => $registry->year,
             'registrar'       => $registry->registrar,
@@ -162,6 +206,7 @@ class LegalTraditionController extends ApiController
             'city'            => $registry->city,
             'address'         => $registry->address,
             'cancellation'    => $registry->cancellation,
+            'is_active'       => (bool) $registry->is_active,
         ];
     }
 
@@ -176,8 +221,8 @@ class LegalTraditionController extends ApiController
         return [
             'id'              => $registry->id,
             'office'          => $registry->office,
-            'registry_date'   => optional($registry->registry_date)->format('Y-m-d'),
-            'registry_number' => $registry->registry_number,
+            'date'            => optional($registry->registry_date)->format('Y-m-d'),
+            'registration_number' => $registry->registry_number,
             'sectors'         => $links->map(fn ($link) => $this->sectorPayload($link))->filter()->values(),
         ];
     }

@@ -367,7 +367,10 @@ class DocumentationController extends ApiController
             return $this->returnOne('Debe enviar el documento a registro antes de protocolizarlo.', 422, null);
         }
 
-        
+        if ($http->filled('quarter') && ! is_string($http->input('quarter'))) {
+            $http->merge(['quarter' => (string) $http->input('quarter')]);
+        }
+
         $validator = Validator::make($http->all(), [
             'date'                => 'required|date',
             'registration_number' => 'required|string|max:191',

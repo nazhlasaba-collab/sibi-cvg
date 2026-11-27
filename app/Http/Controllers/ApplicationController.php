@@ -49,11 +49,9 @@ class ApplicationController extends ApiController
         }
 
         if ($httpRequest->filled('name')) {
-            $searchName = $httpRequest->name;
+            $searchName = '%' . $httpRequest->name . '%';
             $query->whereHas('person', function ($q) use ($searchName) {
-                $q->whereRaw("CONCAT(first_name, ' ', last_name) ILIKE ?", ['%' . $searchName . '%'])
-                  ->orWhere('first_name', 'ILIKE', '%' . $searchName . '%')
-                  ->orWhere('last_name', 'ILIKE', '%' . $searchName . '%');
+                $q->whereRaw("(COALESCE(first_name, '') || ' ' || COALESCE(last_name, '')) ILIKE ?", [$searchName]);
             });
         }
 
@@ -87,7 +85,7 @@ class ApplicationController extends ApiController
 
         $query = $this->withSort($query, 'date', self::DESC);
 
-        $data = $query->paginate(20);
+        $data = $query->simplePaginate(20);
 
         $this->attachCadastralCode($data->getCollection());
         $this->attachLocation($data->getCollection());
